@@ -147,7 +147,6 @@ def loadUsers():
                 users.append(userData)
                 f.close()
 
-
     logging.info("[IO] Users loaded")
 
 def loadChats():

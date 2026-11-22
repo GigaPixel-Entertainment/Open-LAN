@@ -111,7 +111,8 @@ class WS():
             "statusOverride": self.statusOverride,
             "reqAudioInfo": self.reqAudioInfo,
             "joinVC": self.joinVC,
-            "leaveVC": self.leaveVC
+            "leaveVC": self.leaveVC,
+            "reqVcState": self.reqVcState
         }
 
     def isValidToken(self, authToken: str | None, username=None):
@@ -2759,6 +2760,7 @@ class WS():
             return
 
         setattr(ws, "currVC", None)
+        setattr(ws, "vcState", {})
 
         try:
             self.activeVCs[currVC].remove(ws)
@@ -2771,6 +2773,28 @@ class WS():
 
         if len(self.activeVCs[currVC]) == 0:
             del self.activeVCs[currVC]
+
+    async def reqVcState(self, ws, decryptedBody, authToken, trackerId) -> None:
+        if not self.checkFields(decryptedBody, ["CID"]):
+            await self.wsSendEncrypted(ws, {"type": "reqVcStateFailed"}, trackerId)
+            return
+
+        if not self.tokenInChat(authToken, decryptedBody["CID"]):
+            await self.wsSendEncrypted(ws, {"type": "reqVcStateFailed"}, trackerId)
+            return
+
+        vcState = {}
+        clients = self.activeVCs[decryptedBody["CID"]]
+        for client in clients:
+            uid = getattr(client, "UID", None)
+            state = getattr(client, "vcState", None)
+
+            if uid is None or state is None:
+                continue
+
+            vcState[str(uid)] = state
+
+        await self.wsSendEncrypted(ws, {"type": "reqVcStateSuccess", "state": vcState}, trackerId)
 
     async def wsHandler(self, ws: ServerConnection):
         self.WS_CLIENTS.add(ws)
@@ -2801,12 +2825,23 @@ class WS():
 
                     if self.checkFields(decryptedBody, ["action"]):
                         currVC = getattr(ws, "currVC", None)
+                        uid = getattr(ws, "UID", None)
 
-                        if currVC is not None and currVC in self.activeVCs:
+                        if currVC is not None and uid is not None and currVC in self.activeVCs:
+                            decryptedBody["uid"] = uid
+                            decryptedBody["sTimestamp"] = round(time.time() * 1000)
+
+                            if decryptedBody["action"] == "stateUpdate":
+                                setattr(ws, "vcState", decryptedBody)
+
+                            elif decryptedBody["action"] == "ping":
+                                await self.wsSendEncrypted(ws, decryptedBody)
+                                continue
+
                             clients = self.activeVCs[currVC].copy()
                             clients.remove(ws)
-                            decryptedBody["sTimestamp"] = round(time.time() * 1000)
                             await self.wsBroadcastEncrypted(clients, decryptedBody)
+
                         continue
 
                     if not self.checkFields(decryptedBody, ["type"]):

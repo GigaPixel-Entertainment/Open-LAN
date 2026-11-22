@@ -46,10 +46,18 @@ How's your day?
             <textarea placeholder="type a message..." id="textEntry" class="font" maxlength="4000"></textarea>
             <button id="sendMsg" class="font">-></button>
         </div>
-        <div id="vcOverlay">
-            <button class="vcControlBtn" id="vcControlMute">
-                <img src="Media/voiceChannel.png" class="vcControlImg">
-            </button>
+        <div id="vcOverlayContainer">
+            <div id="vcOverlay">
+                <button class="vcControlBtn" id="vcControlMute">
+                    <img src="Media/voiceChannel.png" class="vcControlImg">
+                </button>
+                <button class="vcControlBtn" id="vcControlCam">
+                    <img src="Media/cameraGrayscaleOff.png" class="vcControlImg">
+                </button>
+                <button class="vcControlBtn vcControlBtnRed" id="vcControlLeave">
+                    <img src="Media/leaveVC.png" class="vcControlImg">
+                </button>
+            </div>
         </div>
         <div id="dropIndicator" class="overlay">
             <img id="dropImage" src="Media/fileUpload.png">
@@ -761,7 +769,11 @@ How's your day?
         const sendMsgBtn = document.getElementById("sendMsg")
         const addFileBtn = document.getElementById("addFileInput")
 
+        const vcOverlayContainer = document.getElementById("vcOverlayContainer")
         const vcOverlay = document.getElementById("vcOverlay")
+        const vcControlMute = document.getElementById("vcControlMute")
+        const vcControlCam = document.getElementById("vcControlCam")
+        const vcControlLeave = document.getElementById("vcControlLeave")
 
         const dropIndicator = document.getElementById("dropIndicator")
 
@@ -4753,6 +4765,17 @@ How's your day?
                 userListCounter.textContent = "Members-" + serverCache["Users"].length
 
                 replaceChildren(userListContent, userList2)
+            } else if (currChatType == "vc") {
+                const pingCounter = document.createElement("p")
+                pingCounter.classList = "font white"
+                pingCounter.id = "vcPing"
+                pingCounter.textContent = "PING: -"
+
+                userListContent.replaceChildren()
+                userListCounter.style.visibility = "hidden"
+                userListCounter.style.position = "absolute"
+
+                replaceChildren(userListContent, [pingCounter])
             } else {
                 userListCounter.textContent = ""
                 userListContent.replaceChildren()
@@ -4770,7 +4793,7 @@ How's your day?
             if (chat["Type"] == "vc") {
                 chatDiv.replaceChildren()
                 textEntryOverlay.style.visibility = "hidden"
-                vcOverlay.style.visibility = "visible"
+                vcOverlayContainer.style.visibility = "visible"
                 embedList.style.visibility = "hidden"
                 replying.style.visibility = "hidden"
 
@@ -4781,7 +4804,7 @@ How's your day?
             }
 
             textEntryOverlay.style.visibility = "visible"
-            vcOverlay.style.visibility = "hidden"
+            vcOverlayContainer.style.visibility = "hidden"
 
             if (embeddedFiles.length > 0) {
                 embedList.style.visibility = "visible"
@@ -4899,7 +4922,7 @@ How's your day?
             userListCounter.textContent = ""
             userListContent.replaceChildren()
             textEntryOverlay.style.visibility = "hidden"
-            vcOverlay.style.visibility = "hidden"
+            vcOverlayContainer.style.visibility = "hidden"
             embedList.style.visibility = "hidden"
             replying.style.visibility = "hidden"
 
@@ -4941,31 +4964,100 @@ How's your day?
             }
         }
 
+        function createMemberBox(memberInfo) {
+            const memberBox = document.createElement("div")
+            memberBox.classList = "vcMemberBox vcMemberBox" + memberInfo["UID"]
+
+            const memberPfp = document.createElement("img")
+            memberPfp.classList = "vcMemberPfp"
+            memberPfp.src = memberInfo["pfp"]
+
+            const memberStatus = document.createElement("div")
+            memberStatus.classList = "vcMemberStatus"
+
+            if (Object.hasOwn(vcStateCache, memberInfo["UID"].toString())) {
+                const memberState = vcStateCache[memberInfo["UID"].toString()]
+
+                if (memberState["muted"]) {
+                    const mutedIcon = document.createElement("img")
+                    mutedIcon.src = "Media/microphoneMuted.png"
+                    memberStatus.appendChild(mutedIcon)
+                }
+
+                if (memberState["camera"]) {
+                    const camIcon = document.createElement("img")
+                    camIcon.src = "Media/cameraGrayscale.png"
+                    memberStatus.appendChild(camIcon)
+
+                    const camVideo = document.createElement("video")
+                    camVideo.classList = "vcMemberBoxVideo vcMemberBoxVideo" + memberInfo["UID"] + ".0"
+                    memberBox.appendChild(camVideo)
+
+                    if (memberInfo["UID"] == currUID && selfCamStream) {
+                        camVideo.srcObject = selfCamStream
+                        camVideo.play().catch(() => {})
+                    } else {
+                        const camVideo2 = document.createElement("video")
+                        camVideo2.classList = "vcMemberBoxVideo vcMemberBoxVideo" + memberInfo["UID"] + ".1"
+
+                        memberBox.appendChild(camVideo2)
+                    }
+
+                    memberStatus.style.background = "linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.5))"
+                }
+
+                const memberName = document.createElement("span")
+                memberName.classList = "font white vcMemberName"
+                memberName.textContent = memberInfo["displayname"]
+
+                memberStatus.appendChild(memberName)
+            }
+
+            if (memberInfo["UID"] == vcFocusedUID) {
+                const overlay = document.createElement("div")
+                overlay.classList = "vcMemberBoxOverlay"
+                memberBox.appendChild(overlay)
+
+                memberBox.style.cursor = "auto"
+            } else {
+                memberBox.addEventListener("click", () => {
+                    vcFocusedUID = memberInfo["UID"]
+                    showVC(vcMemberCache)
+                })
+            }
+
+            memberBox.appendChild(memberPfp)
+            memberBox.appendChild(memberStatus)
+
+            return memberBox
+        }
+
+        var vcMemberCache = []
         async function showVC(vcMembers) {
             const newChatDiv = []
+            vcMemberCache = vcMembers
 
             await reqMultiUsrInfo(vcMembers)
 
             if (vcFocusedUID != -1 && vcMembers.includes(vcFocusedUID)) {
                 const memberInfo = await reqUsrInfo(vcFocusedUID)
+                const bigMemberBox = createMemberBox(memberInfo)
+                bigMemberBox.classList = "vcBigMemberBox vcMemberBox" + vcFocusedUID
+                bigMemberBox.style.cursor = ""
 
                 const beegBoxContainer = document.createElement("div")
                 beegBoxContainer.classList = "vcBigBoxContainer"
 
-                const beegBox = document.createElement("div")
-                beegBox.classList = "vcBigMemberBox vcMemberBox" + vcFocusedUID
-
-                beegBox.addEventListener("click", () => {
+                bigMemberBox.addEventListener("click", () => {
                     vcFocusedUID = -1
                     showVC(vcMembers)
                 })
 
-                const memberPfp = document.createElement("img")
-                memberPfp.classList = "vcMemberPfp"
-                memberPfp.src = memberInfo["pfp"]
+                Array.from(bigMemberBox.getElementsByClassName("vcMemberBoxOverlay")).forEach((e) => {
+                    e.remove()
+                })
 
-                beegBox.appendChild(memberPfp)
-                beegBoxContainer.appendChild(beegBox)
+                beegBoxContainer.appendChild(bigMemberBox)
                 newChatDiv.push(beegBoxContainer)
 
                 const memberList = document.createElement("div")
@@ -4974,28 +5066,14 @@ How's your day?
                 for (let i = 0; i < vcMembers.length; i++) {
                     const memberUID = vcMembers[i];
                     const memberInfo = await reqUsrInfo(memberUID)
-
-                    const memberBox = document.createElement("div")
-                    memberBox.classList = "vcMemberBox vcMemberBox" + memberUID
-
-                    const memberPfp = document.createElement("img")
-                    memberPfp.classList = "vcMemberPfp"
-                    memberPfp.src = memberInfo["pfp"]
+                    const memberBox = createMemberBox(memberInfo)
 
                     if (memberUID == vcFocusedUID) {
-                        const overlay = document.createElement("div")
-                        overlay.classList = "vcMemberBoxOverlay"
-                        memberBox.appendChild(overlay)
-
-                        memberBox.style.cursor = "auto"
-                    } else {
-                        memberBox.addEventListener("click", () => {
-                            vcFocusedUID = memberUID
-                            showVC(vcMembers)
+                        Array.from(memberBox.getElementsByClassName("vcMemberBoxVideo")).forEach((e) => {
+                            e.remove()
                         })
                     }
 
-                    memberBox.appendChild(memberPfp)
                     memberList.appendChild(memberBox)
                 }
 
@@ -5025,20 +5103,8 @@ How's your day?
 
                     const memberUID = vcMembers[i * numPerRow + j]
                     const memberInfo = await reqUsrInfo(memberUID)
+                    const memberBox = createMemberBox(memberInfo)
 
-                    const memberBox = document.createElement("div")
-                    memberBox.classList = "vcMemberBox vcMemberBox" + memberUID
-
-                    memberBox.addEventListener("click", () => {
-                        vcFocusedUID = memberUID
-                        showVC(vcMembers)
-                    })
-
-                    const memberPfp = document.createElement("img")
-                    memberPfp.classList = "vcMemberPfp"
-                    memberPfp.src = memberInfo["pfp"]
-
-                    memberBox.appendChild(memberPfp)
                     memberRow.appendChild(memberBox)
                 }
 
@@ -5768,20 +5834,76 @@ How's your day?
                 ws.send(JSON.stringify({"type": "reqUser"}))
             }
 
-            var RTCPeerCon
+            async function updateVCControls() {
+                if (vcMuted) {
+                    vcControlMute.firstElementChild.src = "Media/microphoneMuted.png"
+                    vcControlMute.style.backgroundColor = "var(--userDND)"
+                } else {
+                    vcControlMute.firstElementChild.src = "Media/voiceChannel.png"
+                    vcControlMute.style.backgroundColor = ""
+                }
+
+                if (vcCam) {
+                    vcControlCam.firstElementChild.src = "Media/cameraGrayscale.png"
+                    vcControlCam.style.backgroundColor = "var(--userActive)"
+                } else {
+                    vcControlCam.firstElementChild.src = "Media/cameraGrayscaleOff.png"
+                    vcControlCam.style.backgroundColor = ""
+                }
+            }
+
+            async function vcStateUpdate() {
+                const data = {
+                    "action": "stateUpdate",
+                    "uid": currUID,
+                    "muted": vcMuted,
+                    "camera": vcCam
+                }
+                ws.send(JSON.stringify(data))
+                handleDataPacket(data)
+            }
+
             var audioSinks = {}
-            var audioRecorder = null
-            async function joinVC(CID) {
-                vcFocusedUID = -1
-                await request(JSON.stringify({"type": "joinVC", "CID": CID}))
-                currVC = CID
+            var vcStateCache = {}
+            var vcMuted = false
+            var vcCam = false
+            var mediaRecorder = null
+            var pingInterval = null
+
+            async function attemptMicrophone() {
+                if (mediaRecorder) {
+                    try {
+                        mediaRecorder.stop()
+                    } catch {}
+
+                    mediaRecorder = null
+                }
+
+                vcMuted = false
 
                 const stream = await navigator.mediaDevices.getUserMedia(
                     { audio: {
                         "echoCancellation": true,
                         "noiseSuppression": true
                     }, video: false
-                })
+                }).catch(() => vcMuted = true)
+
+                await updateVCControls()
+                await vcStateUpdate()
+
+                if (vcMuted) {
+                    return false
+                }
+
+                const audioCtx = new AudioContext()
+                const source = audioCtx.createMediaStreamSource(stream)
+                const gain = audioCtx.createGain()
+
+                gain.gain.value = 0
+
+                const dest = audioCtx.createMediaStreamDestination()
+                source.connect(gain)
+                gain.connect(dest)
 
                 const preferredMimeTypes = [
                     "audio/webm;codecs=opus",
@@ -5792,7 +5914,7 @@ How's your day?
                 const mimeType = preferredMimeTypes.find((type) => MediaRecorder.isTypeSupported(type))
                 const options = mimeType ? { mimeType } : {};
 
-                const mediaRecorder = new MediaRecorder(stream, options)
+                mediaRecorder = new MediaRecorder(dest.stream, options)
                 let headerBlob = null
 
                 console.log("Using MimeType " + mediaRecorder.mimeType)
@@ -5802,10 +5924,19 @@ How's your day?
                         return
                     }
 
+                    if (mediaRecorder == null) {
+                        return
+                    }
+
+                    if (vcMuted) {
+                        return
+                    }
+
                     let toBeTransmitted = null
                     if (headerBlob == null) {
                         headerBlob = e.data
-                        toBeTransmitted = new Blob([e.data], { "type": mediaRecorder.mimeType })
+                        gain.gain.value = 1
+                        toBeTransmitted = e.data
                     } else {
                         toBeTransmitted = new Blob([headerBlob, e.data], { "type": mediaRecorder.mimeType })
                     }
@@ -5821,21 +5952,193 @@ How's your day?
                     })
                 }
 
+                mediaRecorder.onerror = attemptMicrophone
+
                 mediaRecorder.start(250)
-                mediaRecorder.requestData()
+
+                return true
+            }
+
+            var videoMediaRecorder = null
+            var videoPlaybackNum = 0
+            var selfCamStream = null
+
+            async function attemptCamera() {
+                if (videoMediaRecorder != null) {
+                    try {
+                        videoMediaRecorder.stop()
+                    } catch {}
+                    videoMediaRecorder = null
+                }
+
+                vcCam = true
+
+                selfCamStream = await navigator.mediaDevices.getUserMedia(
+                    { video: {
+                        frameRate: {
+                            ideal: 10,
+                            max: 15
+                        }
+                    }
+                }).catch(() => vcCam = false)
+
+                await updateVCControls()
+                await vcStateUpdate()
+
+                if (!vcCam) {
+                    return false
+                }
+
+                const preferredMimeTypes = [
+                    "video/webm; codecs=\"av01\"",
+                    "video/mp4; codecs=\"av01\"",
+                    "video/mp4; codecs=\"avc1\"",
+                ]
+                const mimeType = preferredMimeTypes.find((type) => MediaRecorder.isTypeSupported(type))
+                const options = mimeType ? { mimeType } : {};
+
+                function videoSegment() {
+                    let chunks = []
+
+                    videoMediaRecorder = new MediaRecorder(selfCamStream, options)
+
+                    videoMediaRecorder.ondataavailable = (e) => {
+                        if (!e.data || e.data.size == 0) {
+                            return
+                        }
+
+                        chunks.push(e.data)
+                    }
+
+                    videoMediaRecorder.onstop = (e) => {
+                        if (videoMediaRecorder == null) {
+                            return
+                        }
+
+                        if (vcCam) {
+                            videoSegment();
+                        }
+
+                        if (chunks.length > 0) {
+                            const blob = new Blob(chunks, { type: videoMediaRecorder.mimeType })
+
+                            convertFileToBase64(blob).then(b64 => {
+                                const result = {"action": "videoBlob", "uid": currUID, "blob": b64.split(",")[1], "contentType": videoMediaRecorder.mimeType}
+                                ws.send(JSON.stringify(result))
+                            })
+                        }
+                    }
+
+                    videoMediaRecorder.start(1000/selfCamStream.getVideoTracks()[0].getSettings().frameRate)
+
+                    setTimeout(() => {
+                        if (videoMediaRecorder == null) {
+                            return
+                        }
+
+                        videoMediaRecorder.stop()
+                    }, 500);
+                }
+
+                videoSegment()
+
+                return true
+            }
+
+            function cleanupCam() {
+                try {
+                    videoMediaRecorder.stop()
+                } catch {}
+                videoMediaRecorder = null
+
+                if (selfCamStream) {
+                    tracks = selfCamStream.getTracks()
+
+                    for (let i = 0; i < tracks.length; i++) {
+                        tracks[i].stop()
+                    }
+
+                    selfCamStream = null
+                }
+            }
+
+            async function joinVC(CID) {
+                vcFocusedUID = -1
+                vcMuted = false
+                camera = false
+                mediaRecorder = null
+                await request(JSON.stringify({"type": "joinVC", "CID": CID}))
+                currVC = CID
+
+                const currVcState = await request(JSON.stringify({"type": "reqVcState", "CID": currVC}))
+
+                if (currVcState["type"] == "reqVcStateSuccess") {
+                    vcStateCache = currVcState["state"]
+                }
+
+                pingInterval = setInterval(() => {
+                    ws.send(JSON.stringify({"action": "ping"}))
+                }, 1000);
+
+                await attemptMicrophone()
             }
 
             async function leaveVC() {
                 await request(JSON.stringify({"type": "leaveVC"}))
                 currVC = -1
+                vcCam = false
+                audioSinks = {}
 
-                if (audioRecorder != null) {
-                    clearInterval(audioRecorder)
-                    audioRecorder = null
+                try {
+                    mediaRecorder.stop()
+                } catch {}
+                mediaRecorder = null
+
+                cleanupCam()
+
+                if (pingInterval) {
+                    clearInterval(pingInterval)
+                    pingInterval = null
                 }
 
-                audioSinks = {}
+                if (chatCache["Type"] == "vc") {
+                    await moveChat(-1)
+                }
             }
+
+            vcControlMute.addEventListener("click", () => {
+                if (mediaRecorder == null) {
+                    attemptMicrophone().then((s) => {
+                        if (!s) {
+                            openPopup("Microphone Inaccessible", "Please allow Open-LAN to use your microphone")
+                        }
+                    })
+                    return
+                }
+
+                vcMuted = !vcMuted
+                updateVCControls()
+                vcStateUpdate()
+            })
+
+            vcControlCam.addEventListener("click", () => {
+                if (vcCam) {
+                    vcCam = false
+
+                    cleanupCam()
+                    updateVCControls()
+                    vcStateUpdate()
+                } else {
+                    attemptCamera().then((s) => {
+                        if (!s) {
+                            openPopup("Camera Inaccessible", "Please allow Open-LAN to use your camera")
+                        }
+                    })
+                    return
+                }
+            })
+
+            vcControlLeave.addEventListener("click", leaveVC)
 
             const audioCtx = new (window.AudioContext || window.webkitAudioContext)()
 
@@ -5869,7 +6172,8 @@ How's your day?
                     for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
                         const samples = buffer.getChannelData(ch);
                         for (let i = 0; i < samples.length; i++) {
-                            if (Math.abs(samples[i]) > 0.05) {
+                            if (Math.abs(samples[i]) > 0.03) {
+                                console.log(Math.abs(samples[i]))
                                 silent = false
                                 break
                             }
@@ -5907,6 +6211,33 @@ How's your day?
 
                     source.start(Math.max(sink["time"] - currTime, 0))
                     sink["time"] += buffer.duration
+                } else if (resp["action"] == "stateUpdate") {
+                    vcStateCache[resp["uid"].toString()] = resp
+                    showVC(vcMemberCache)
+                } else if (resp["action"] == "videoBlob") {
+                    const uid = resp["uid"]
+                    const arrayBuffer = Uint8Array.from(atob(resp["blob"]), c => c.charCodeAt(0)).buffer
+                    const videoBlob = new Blob([arrayBuffer], { type: resp["contentType"] })
+                    const videoSrc = URL.createObjectURL(videoBlob)
+
+                    const standby = document.getElementsByClassName("vcMemberBoxVideo" + uid + "." + videoPlaybackNum)[0]
+                    videoPlaybackNum = (videoPlaybackNum + 1) % 2
+                    const active = document.getElementsByClassName("vcMemberBoxVideo" + uid + "." + videoPlaybackNum)[0]
+
+                    standby.src = videoSrc
+                    standby.load()
+
+                    await new Promise((resolve, reject) => {
+                        standby.addEventListener("loadeddata", resolve, { once: true })
+                        standby.addEventListener("error", reject, { once: true })
+                    });
+
+                    await standby.play().catch(() => {})
+
+                    standby.style.zIndex = 3
+                    active.style.zIndex = 2
+
+                    active.pause()
                 }
             }
 
@@ -6050,8 +6381,8 @@ How's your day?
                                         }
 
                                         if (Object.hasOwn(respBody, "action")) {
-                                            if (Object.hasOwn(respBody, "sTimestamp") && devBuild) {
-                                                console.log("PING: " + (Date.now() - respBody["sTimestamp"]) + "ms")
+                                            if (Object.hasOwn(respBody, "sTimestamp") && document.getElementById("vcPing")) {
+                                                document.getElementById("vcPing").textContent = "PING: "+ Math.max(Date.now() - respBody["sTimestamp"], 0) + "ms"
                                             }
 
                                             handleDataPacket(respBody)

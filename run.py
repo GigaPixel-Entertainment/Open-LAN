@@ -20,6 +20,7 @@
 
 from http import cookies
 import subprocess
+import ipaddress
 import threading
 import datetime
 import logging
@@ -32,6 +33,11 @@ import time
 import sys
 import ssl
 import os
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.x509.oid import NameOID, ExtendedKeyUsageOID
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography import x509
 
 import bcrypt
 import orjson
@@ -276,6 +282,30 @@ if __name__ == "__main__":
     )
 
     ipAddrs = httphelper.getIpAddrs()
+
+    if not config.SERVER_CERT_FILE.exists() and not config.SERVER_KEY_FILE.exists():
+        logging.info("Generating new certificate and key!")
+        privateKey = rsa.generate_private_key(public_exponent=65537, key_size=4096)
+        subject = x509.Name([
+            x509.NameAttribute(NameOID.COUNTRY_NAME, config.COUNTRY),
+            x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME, config.PROVINCE),
+            x509.NameAttribute(NameOID.LOCALITY_NAME, config.CITY),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, config.ORG),
+            x509.NameAttribute(NameOID.COMMON_NAME, config.COMMON_NAME)
+        ])
+        now = datetime.datetime.now()
+        cert = x509.CertificateBuilder().subject_name(subject).issuer_name(subject).public_key(privateKey.public_key()).serial_number(x509.random_serial_number()).not_valid_before(now).not_valid_after(now + datetime.timedelta(days=config.LENGTH_DAYS)).add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True).add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+
+        for addr in ipAddrs:
+            cert = cert.add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.IPv4Address(addr))]), critical=False)
+
+        cert = cert.sign(privateKey, hashes.SHA256())
+
+        with open(config.SERVER_KEY_FILE, "w") as f:
+            f.write(privateKey.private_bytes(encoding=serialization.Encoding.PEM, format=serialization.PrivateFormat.TraditionalOpenSSL, encryption_algorithm=serialization.NoEncryption()).decode("utf-8"))
+
+        with open(config.SERVER_CERT_FILE, "w") as f:
+            f.write(cert.public_bytes(serialization.Encoding.PEM).decode("utf-8"))
 
     DUMMY_HASH = bcrypt.hashpw(b"DUMMY HASH", bcrypt.gensalt(config.NUM_ENCRYPT_ROUNDS))
 
