@@ -1,5 +1,6 @@
 cryptography
 minify-html
+argon2-cffi
 websockets
 zstandard
 pathlib

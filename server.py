@@ -110,37 +110,40 @@ def loadUsers():
             with open(usr, "rb") as f:
                 userData = msgpack.unpackb(fernet.decrypt(f.read()))
 
-                if not "PFP" in userData:
+                if "PFP" not in userData:
                     userData["PFP"] = DEFAULT_PFPS[secrets.randbelow(len(DEFAULT_PFPS))]
 
-                if not "Displayname" in userData:
+                if "Displayname" not in userData:
                     userData["Displayname"] = userData["USRNAME"]
 
-                if not "Birthday" in userData:
+                if "Birthday" not in userData:
                     userData["Birthday"] = None
 
-                if not "BirthdayV" in userData:
+                if "BirthdayV" not in userData:
                     userData["BirthdayV"] = "PRIVATE"
 
-                if not "AccCreated" in userData:
+                if "AccCreated" not in userData:
                     userData["AccCreated"] = time.time()
 
-                if not "Pronouns" in userData:
+                if "Pronouns" not in userData:
                     userData["Pronouns"] = ""
 
-                if not "Bio" in userData:
+                if "Bio" not in userData:
                     userData["Bio"] = ""
 
-                if not "FriendRequests" in userData:
+                if "FriendRequests" not in userData:
                     userData["FriendRequests"] = []
 
-                if not "ReadMsgs" in userData:
+                if "ReadMsgs" not in userData:
                     userData["ReadMsgs"] = {}
                     for cht in userData["Chats"]:
                         userData["ReadMsgs"][str(cht)] = 0
 
-                if not "Servers" in userData:
+                if "Servers" not in userData:
                     userData["Servers"] = []
+
+                if "Pref" not in userData:
+                    userData["Pref"] = {}
 
                 userData["Chats"] = list(set(userData["Chats"]))
 

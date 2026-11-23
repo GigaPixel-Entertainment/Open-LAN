@@ -26,6 +26,7 @@ from mutagen.id3 import ID3
 
 import orjson
 import bcrypt
+import argon2
 
 import config
 
@@ -44,9 +45,15 @@ class WS():
 
         self.resizePfpBytes: Callable = resizePfpBytes
 
+        self.PWD_HASHER: argon2.PasswordHasher = argon2.PasswordHasher(
+            time_cost=config.PWD_TIME_COST,
+            memory_cost=config.PWD_MEM_COST,
+            parallelism=config.PWD_PARRALLELISM
+        )
+
         self.WS_CLIENTS: set[ServerConnection] = set()
         self.RATELIMITED_IPS: list[dict] = []
-        self.DUMMY_HASH: bytes = bcrypt.hashpw(b"DUMMY_PW", bcrypt.gensalt(config.NUM_ENCRYPT_ROUNDS))
+        self.DUMMY_HASH: str = self.PWD_HASHER.hash("DUMMY_PW")
         self.PRIV_KEY = ec.generate_private_key(ec.SECP256R1())
         self.PUB_KEY = self.PRIV_KEY.public_key().public_bytes(
             encoding=serialization.Encoding.X962,
@@ -112,7 +119,8 @@ class WS():
             "reqAudioInfo": self.reqAudioInfo,
             "joinVC": self.joinVC,
             "leaveVC": self.leaveVC,
-            "reqVcState": self.reqVcState
+            "reqVcState": self.reqVcState,
+            "setPref": self.setPref
         }
 
     def isValidToken(self, authToken: str | None, username=None):
@@ -340,6 +348,23 @@ class WS():
 
         return sstring
 
+    def verifyPwd(self, pwd: str, hash: str) -> tuple[bool, str | None]:
+        if hash.startswith(("$2a$", "$2b$", "$2y$")):
+            if bcrypt.checkpw(pwd.encode("utf-8"), hash.encode("utf-8")):
+                newHash = self.PWD_HASHER.hash(pwd)
+                return (True, newHash)
+            return (False, None)
+
+        try:
+            self.PWD_HASHER.verify(hash, pwd)
+
+            if self.PWD_HASHER.check_needs_rehash(hash):
+                return (True, self.PWD_HASHER.hash(pwd))
+
+            return (True, None)
+        except:
+            return (False, None)
+
     async def setUsrStatus(self, usrID: int, status: int) -> None:
         userInfo = self.getUserInfoFromUserId(usrID)
 
@@ -410,7 +435,7 @@ class WS():
         try:
             await ws.send(orjson.dumps({"encryption":"AES","iv": base64.b64encode(iv).decode("utf-8"),"body":base64.b64encode(ciphertext).decode("utf-8")}), text=True)
         except:
-            logging.warning("Message send failed! (Probably disconnected)")
+            logging.info("Message send failed! (Probably disconnected)")
 
     async def wsBroadcastEncrypted(self, clients: Iterable[ServerConnection], data: dict):
         tasks = [self.wsSendEncrypted(client, data) for client in clients]
@@ -480,7 +505,9 @@ class WS():
             "maxIconSize": config.MAX_ICON_SIZE,
             "maxMsgSize": config.MAX_MSG_SIZE,
             "maxEmbedSize": config.MAX_EMBED_SIZE,
-            "maxEmbedCount": config.MAX_EMBED_COUNT
+            "maxEmbedCount": config.MAX_EMBED_COUNT,
+            "maxPronounLength": config.MAX_PRONOUNS_LENGTH,
+            "maxBioLength": config.MAX_BIO_LENGTH
             }, trackerId)
         return
 
@@ -846,7 +873,7 @@ class WS():
 
         pronouns = decryptedBody["pronoun"]
 
-        if len(pronouns) > 10:
+        if len(pronouns) > config.MAX_PRONOUNS_LENGTH:
             await self.wsSendEncrypted(ws, {"type":"updatePronounFailed"}, trackerId)
             return
 
@@ -888,7 +915,7 @@ class WS():
 
         bio = decryptedBody["bio"]
 
-        if len(bio) > 1000:
+        if len(bio) > config.MAX_BIO_LENGTH:
             await self.wsSendEncrypted(ws, {"type":"updateBioFailed"}, trackerId)
             return
 
@@ -2569,11 +2596,16 @@ class WS():
         usrPwd = base64.b64decode(decryptedBody["pwd"])
 
         if usrInfo is None or usrId is None:
-            bcrypt.checkpw(usrPwd, self.DUMMY_HASH)
+            try:
+                self.PWD_HASHER.verify(self.DUMMY_HASH, usrPwd)
+            except: pass
+
             await self.wsSendEncrypted(ws, {"type": "reqResetPwdTokenFailed"}, trackerId)
             return
 
-        if not bcrypt.checkpw(usrPwd, usrInfo["PWD"].encode("utf-8")):
+        pwdCorrect, _ = self.verifyPwd(usrPwd.decode("utf-8"), usrInfo["PWD"])
+
+        if not pwdCorrect:
             await self.wsSendEncrypted(ws, {"type": "reqResetPwdTokenFailed"}, trackerId)
             return
 
@@ -2609,7 +2641,10 @@ class WS():
         allow = False
 
         if usrInfo is None or usrId is None:
-            bcrypt.checkpw(usrPwd, self.DUMMY_HASH)
+            try:
+                self.PWD_HASHER.verify(self.DUMMY_HASH, usrPwd)
+            except: pass
+
             await self.wsSendEncrypted(ws, {"type": "reqResetPwdTokenFailed"}, trackerId)
             return
 
@@ -2623,7 +2658,7 @@ class WS():
             await self.wsSendEncrypted(ws, {"type": "resetPwdFailed"}, trackerId)
             return
 
-        pwdHashed = bcrypt.hashpw(usrPwd, bcrypt.gensalt(config.NUM_ENCRYPT_ROUNDS)).decode("utf-8")
+        pwdHashed = self.PWD_HASHER.hash(usrPwd)
         usrInfo["PWD"] = pwdHashed
 
         await self.wsSendEncrypted(ws, {"type": "resetPwdSuccess"}, trackerId)
@@ -2796,6 +2831,24 @@ class WS():
 
         await self.wsSendEncrypted(ws, {"type": "reqVcStateSuccess", "state": vcState}, trackerId)
 
+    async def setPref(self, ws, decryptedBody, authToken, trackerId) -> None:
+        if not self.checkFields(decryptedBody, ["key", "value"]):
+            await self.wsSendEncrypted(ws, {"type": "setPrefFailed"}, trackerId)
+            return
+
+        usrInfo = self.getUserInfoFromToken(authToken)
+
+        if usrInfo is None:
+            await self.wsSendEncrypted(ws, {"type": "setPrefFailed"}, trackerId)
+            return
+
+        if "Pref" not in usrInfo:
+            usrInfo["Pref"] = {}
+
+        usrInfo["Pref"][decryptedBody["key"]] = decryptedBody["value"]
+
+        await self.wsSendEncrypted(ws, {"type": "setPrefSuccess"}, trackerId)
+
     async def wsHandler(self, ws: ServerConnection):
         self.WS_CLIENTS.add(ws)
 
@@ -2864,17 +2917,27 @@ class WS():
                         for usr in self.users:
                             if usr["USRNAME"] == decryptedBody["username"] and usr["PWD"] != "":
                                 found = True
-                                if bcrypt.checkpw(usrPwd, usr["PWD"].encode("utf-8")):
+                                verified, newHash = self.verifyPwd(usrPwd.decode("utf-8"), usr["PWD"])
+
+                                if newHash is not None:
+                                    usr["PWD"] = newHash
+
+                                if verified:
                                     token = secrets.token_urlsafe(32)
                                     self.SHORT_REDIRECT_TOKENS[usr["USRNAME"]] = {"TOKEN":token,"EXPIRES": time.time() + config.REDIRECT_TOKEN_EXPIRES_SEC}
                                     await self.wsSendEncrypted(ws, {"type":"loginSuccess","redirect":f"/api/login?TK={token}"})
                                 else:
                                     await self.wsSendEncrypted(ws, {"type":"loginFailed"})
+
                                 break
 
                         if not found:
-                            bcrypt.checkpw(usrPwd, self.DUMMY_HASH)
+                            try:
+                                self.PWD_HASHER.verify(self.DUMMY_HASH, usrPwd)
+                            except: pass
+
                             await self.wsSendEncrypted(ws, {"type":"loginFailed"})
+
                         continue
 
                     if decryptedBody["type"] == "signup":
@@ -2918,7 +2981,7 @@ class WS():
                             f.close()
 
                         uid = len(self.users)
-                        self.users.append({"UID": uid, "USRNAME": username, "PWD": bcrypt.hashpw(password, bcrypt.gensalt(config.NUM_ENCRYPT_ROUNDS)).decode("utf-8"), "Displayname": username, "Birthday": None, "BirthdayV": "PRIVATE", "AccCreated": time.time(), "Pronouns": "", "Bio": "", "PFP": self.DEFAULT_PFPS[secrets.randbelow(len(self.DEFAULT_PFPS))], "Friends": [], "Chats": [0], "FriendRequests": [], "ReadMsgs": {"0": 0}, "Servers": []})
+                        self.users.append({"UID": uid, "USRNAME": username, "PWD": self.PWD_HASHER.hash(password), "Displayname": username, "Birthday": None, "BirthdayV": "PRIVATE", "AccCreated": time.time(), "Pronouns": "", "Bio": "", "PFP": self.DEFAULT_PFPS[secrets.randbelow(len(self.DEFAULT_PFPS))], "Friends": [], "Chats": [0], "FriendRequests": [], "ReadMsgs": {"0": 0}, "Servers": [], "Pref": {}})
 
                         chat0 = self.getChatFromCID(0)
 

@@ -6,7 +6,7 @@
 import time
 
 import msgpack
-import bcrypt
+import argon2
 
 import config
 
@@ -14,8 +14,8 @@ USER_COUNT = sum(1 for item in config.USERS_DIR.iterdir() if item.is_file())
 
 username = input("Username: ")
 pwd = input("Password: ")
-
-hashed = bcrypt.hashpw(pwd.encode("utf-8"), bcrypt.gensalt(rounds=15)).decode("utf-8")
+hasher = argon2.PasswordHasher()
+hashed = hasher.hash(pwd.encode("utf-8"))
 
 with open(config.USERS_DIR / f"{username}.usr", "wb") as f:
     f.write(msgpack.packb({"UID": USER_COUNT, "USRNAME": username,"PWD": hashed, "Chats": [0], "Friends": [], "AccCreated": time.time()}))

@@ -51,8 +51,14 @@ How's your day?
                 <button class="vcControlBtn" id="vcControlMute">
                     <img src="Media/voiceChannel.png" class="vcControlImg">
                 </button>
+                <button class="vcControlExpand" id="vcControlMuteExpand">
+                    <p class="font white">&uarr;</p>
+                </button>
                 <button class="vcControlBtn" id="vcControlCam">
                     <img src="Media/cameraGrayscaleOff.png" class="vcControlImg">
+                </button>
+                <button class="vcControlExpand" id="vcControlCamExpand">
+                    <p class="font white">&uarr;</p>
                 </button>
                 <button class="vcControlBtn vcControlBtnRed" id="vcControlLeave">
                     <img src="Media/leaveVC.png" class="vcControlImg">
@@ -162,7 +168,7 @@ How's your day?
                             <img src="Media/FriendsIconTransparent.png">
                             <p class="font white">Friends</p>
                         </button>
-                        <button id="bdayVisPRIVATE" title="Nobody can see your birthday">
+                        <button id="bdayVisPRIVATE" title="Only you can see your birthday">
                             <img src="Media/eyeClose.png">
                             <p class="font white">Private</p>
                         </button>
@@ -492,6 +498,15 @@ How's your day?
             <button id="categoryDelete" class="rClickMenuOption font white">delete category</button>
         </div>
 
+        <div id="vcUsrBoxRClickMenu" class="rClickMenu">
+            <button id="vcUsrBoxViewProfile" class="rClickMenuOption font white">View Profile</button>
+            <hr class="vcDropdownSeparator">
+            <div class="vcDropdownItem2">
+                <p class="font white vcDropdownItemText" id="vcUsrBoxUsrVol">User Volume (100%)</p>
+                <input type="range" min="0" max="200" step="1" value="100" class="vcDropdownItemSlider" id="vcUsrBoxUsrVolSlider">
+            </div>
+        </div>
+
         <div id="banListDropdown" class="rClickMenu">
             <button id="banListShowProfile" class="rClickMenuOption font white">view profile</button>
             <button id="banListUnban" class="rClickMenuOption font white">unban</button>
@@ -506,6 +521,32 @@ How's your day?
             <button id="audioBoostDropdownNorm" class="rClickMenuOption font white">Regular</button>
             <button id="audioBoostDropdownBoost" class="rClickMenuOption font white">Boosted</button>
             <button id="audioBoostDropdownOhNo" class="rClickMenuOption font white">I paid for the whole speaker, I'm using the whole speaker</button>
+        </div>
+
+        <div id="vcControlMuteExpandDropdown" class="rClickMenu">
+            <div class="vcDropdownItem" id="vcControlAudioInputDevice">
+                <p class="font white vcDropdownItemText">Input Device</p>
+                <div class="vcDropdownList" id="vcControlAudioInputDeviceList"></div>
+            </div>
+            <div class="vcDropdownItem" id="vcControlAudioOutputDevice">
+                <p class="font white vcDropdownItemText">Output Device</p>
+                <div class="vcDropdownList" id="vcControlAudioOutputDeviceList"></div>
+            </div>
+            <div class="vcDropdownItem" id="vcControlAudioInputVol">
+                <p class="font white vcDropdownItemText" id="vcControlInputVolLabel">Input Volume (100%)</p>
+                <input type="range" min="0" max="100" step="1" value="100" class="vcDropdownItemSlider" id="vcControlInputVol">
+            </div>
+            <div class="vcDropdownItem" id="vcControlAudioOutputVol">
+                <p class="font white vcDropdownItemText" id="vcControlOutputVolLabel">Output Volume (100%)</p>
+                <input type="range" min="0" max="100" step="1" value="100" class="vcDropdownItemSlider" id="vcControlOutputVol">
+            </div>
+        </div>
+
+        <div id="vcControlCamExpandDropdown" class="rClickMenu">
+            <div class="vcDropdownItem" id="vcControlCameraInputDevice">
+                <p class="font white vcDropdownItemText">Input Device</p>
+                <div class="vcDropdownList" id="vcControlCameraDeviceList"></div>
+            </div>
         </div>
 
         <div id="flashbang"></div>
@@ -526,10 +567,14 @@ How's your day?
         var maxIconSize = 10*1024*1024
         var maxPfpSize = 10*1024*1024
         var maxMsgSize = 4000
+        var maxPronounLength = 20
+        var maxBioLength = 2500
         var devBuild = false
 
         var currVC = -1
         var vcFocusedUID = -1
+
+        var preferences = {}
 
         const noDisplay = document.getElementById("noDisplay")
 
@@ -772,8 +817,29 @@ How's your day?
         const vcOverlayContainer = document.getElementById("vcOverlayContainer")
         const vcOverlay = document.getElementById("vcOverlay")
         const vcControlMute = document.getElementById("vcControlMute")
+        const vcControlMuteExpand = document.getElementById("vcControlMuteExpand")
+
+        const vcControlMuteExpandDropdown = document.getElementById("vcControlMuteExpandDropdown")
+        const vcControlAudioInputDeviceList = document.getElementById("vcControlAudioInputDeviceList")
+        const vcControlAudioOutputDeviceList = document.getElementById("vcControlAudioOutputDeviceList")
+
+        const vcControlInputVol = document.getElementById("vcControlInputVol")
+        const vcControlOutputVol = document.getElementById("vcControlOutputVol")
+        const vcControlInputVolLabel = document.getElementById("vcControlInputVolLabel")
+        const vcControlOutputVolLabel = document.getElementById("vcControlOutputVolLabel")
+
         const vcControlCam = document.getElementById("vcControlCam")
+        const vcControlCamExpand = document.getElementById("vcControlCamExpand")
+
+        const vcControlCamExpandDropdown = document.getElementById("vcControlCamExpandDropdown")
+        const vcControlCameraDeviceList = document.getElementById("vcControlCameraDeviceList")
+
         const vcControlLeave = document.getElementById("vcControlLeave")
+
+        const vcUsrBoxRClickMenu = document.getElementById("vcUsrBoxRClickMenu")
+        const vcUsrBoxViewProfile = document.getElementById("vcUsrBoxViewProfile")
+        const vcUsrBoxUsrVol = document.getElementById("vcUsrBoxUsrVol")
+        const vcUsrBoxUsrVolSlider = document.getElementById("vcUsrBoxUsrVolSlider")
 
         const dropIndicator = document.getElementById("dropIndicator")
 
@@ -908,6 +974,7 @@ How's your day?
 
         const maxTextEmbedPreviewLength = 1000
         const maxTextOverlayPreviewLength = 50000
+        const bioPreviewLength = 100
     </script>
     <script>
         const hljsLanguages = hljs.listLanguages()
@@ -1474,7 +1541,7 @@ How's your day?
             usrProfilePopupDn.textContent = usrInfo["displayname"]
             usrProfilePopupUn.textContent = usrInfo["username"]
             usrProfilePopupPro.textContent = usrInfo["pronouns"]
-            usrProfilePopupBio.textContent = usrInfo["bio"].slice(0, 100)
+            usrProfilePopupBio.textContent = usrInfo["bio"].slice(0, bioPreviewLength)
 
             if (usrInfo["birthday"] != null || usrInfo["UID"] == currUID) {
                 birthday = usrInfo["birthday"] * 1000
@@ -1485,7 +1552,7 @@ How's your day?
                 usrProfilePopupPro.textContent += " 🞄 " + new Date(birthday).toLocaleDateString("en-US", {"timeZone": "UTC", "month": "2-digit", "day": "2-digit", "year": "numeric"})
             }
 
-            if (usrInfo["bio"].length > 100) {
+            if (usrInfo["bio"].length > bioPreviewLength) {
                 usrProfilePopupFullBio.style.visibility = ""
             } else {
                 usrProfilePopupFullBio.style.visibility = "hidden"
@@ -1781,6 +1848,7 @@ How's your day?
         var serverUsrListRClickMenuUsr = null
         var channelRClickMenuChannel = null
         var categoryRClickMenuCategory = null
+        var vcUsrBoxRClickMenuUsr = null
         var lastRClickMenuClose = 0
 
         var selected = null
@@ -1860,6 +1928,12 @@ How's your day?
             if (categoryRClickMenu.style.visibility == "visible") {
                 categoryRClickMenu.style.visibility = "hidden"
                 categoryRClickMenuChannel = null
+                lastRClickMenuClose = Date.now()
+            }
+
+            if (vcUsrBoxRClickMenu.style.visibility == "visible") {
+                vcUsrBoxRClickMenu.style.visibility = "hidden"
+                vcUsrBoxRClickMenuUsr = null
                 lastRClickMenuClose = Date.now()
             }
         })
@@ -2172,6 +2246,7 @@ How's your day?
 
             messageQueue = []
             msgCache = {}
+            chatCache = null
 
             currChat = newCID
             changedChat = true
@@ -2912,6 +2987,8 @@ How's your day?
 
             readMsgs = usr["ReadMsgs"]
 
+            preferences = usr["Pref"]
+
             currUsernameI.value = usr["USRNAME"]
             currDisplaynameI.value = usr["Displayname"]
 
@@ -2930,6 +3007,11 @@ How's your day?
             statusSelectorInput.value = statusToRangeInput(resp["status"])
 
             bioArea.value = usr["Bio"]
+
+            vcControlInputVol.value = preferences.inputVol || 100
+            vcControlOutputVol.value = preferences.outputVol || 100
+            vcControlInputVolLabel.textContent = "Input Volume (" + vcControlInputVol.value + "%)"
+            vcControlOutputVolLabel.textContent = "Output Volume (" + vcControlOutputVol.value + "%)"
 
             setBDayVis(usr["BirthdayV"])
             setFriendReqs()
@@ -3049,7 +3131,7 @@ How's your day?
                 currPronounsI.classList.add("gray")
                 currPronounsI.disabled = true
 
-                if (currPronounsI.value.trim().length > 10 || currPronounsI.value.trim() == origPronoun) {
+                if (currPronounsI.value.trim().length > maxPronounLength || currPronounsI.value.trim() == origPronoun) {
                     currPronounsI.value = origPronoun
                     editingPronouns = false
                     editCurrPronouns.classList = "font black editBtn"
@@ -3936,7 +4018,7 @@ How's your day?
             pfpImg.src = usrInfo["pfp"]
 
             pfpImg.addEventListener("click", (e) => {
-                showUsrProfilePopup(e.clientX, e.clientY, usrInfo)
+                showUsrProfilePopup(e.clientX, e.clientY, getUsrInfo(usrInfo["UID"]))
                 e.stopPropagation()
             })
 
@@ -3954,7 +4036,7 @@ How's your day?
             dnWrapper.appendChild(displayname)
 
             displayname.addEventListener("click", (e) => {
-                showUsrProfilePopup(e.clientX, e.clientY, usrInfo)
+                showUsrProfilePopup(e.clientX, e.clientY, getUsrInfo(usrInfo["UID"]))
                 e.stopPropagation()
             })
 
@@ -4743,11 +4825,11 @@ How's your day?
                 const bio = document.createElement("textarea")
                 bio.placeholder = "[no bio]"
                 bio.classList = "font white usrProfilePopupBio"
-                bio.value = usrInfo["bio"].slice(0, 100)
+                bio.value = usrInfo["bio"].slice(0, bioPreviewLength)
                 bio.readOnly = true
                 userListContent.appendChild(bio)
 
-                if (usrInfo["bio"].length > 100) {
+                if (usrInfo["bio"].length > bioPreviewLength) {
                     bio.value += "..."
                     const viewFullBio = document.createElement("p")
                     viewFullBio.classList = "font white usrProfilePopupFullBio"
@@ -5001,6 +5083,19 @@ How's your day?
                         camVideo2.classList = "vcMemberBoxVideo vcMemberBoxVideo" + memberInfo["UID"] + ".1"
 
                         memberBox.appendChild(camVideo2)
+
+                        if (Object.hasOwn(usrPlaybackNum, memberInfo["UID"])) {
+                            const playbackNum = usrPlaybackNum[memberInfo["UID"]]
+                            const activeVideo = document.getElementsByClassName("vcMemberBoxVideo" + memberInfo["UID"] + "." + playbackNum)[0]
+                            const workingVideoE = playbackNum == 0 ? camVideo : camVideo2
+
+                            if (activeVideo != null) {
+                                workingVideoE.src = activeVideo.src
+                                workingVideoE.currentTime = activeVideo.currentTime
+                                workingVideoE.zIndex = 3
+                            }
+                        }
+
                     }
 
                     memberStatus.style.background = "linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.5))"
@@ -5009,6 +5104,32 @@ How's your day?
                 const memberName = document.createElement("span")
                 memberName.classList = "font white vcMemberName"
                 memberName.textContent = memberInfo["displayname"]
+
+                memberBox.addEventListener("contextmenu", (e) => {
+                    if (e.target != memberBox) {
+                        return
+                    }
+
+                    if (Date.now() - lastRClickMenuClose < 10) {
+                        return
+                    }
+
+                    e.preventDefault()
+
+                    vcUsrBoxUsrVol.textContent = "User Volume (100%)"
+                    vcUsrBoxUsrVolSlider.value = 100
+
+                    usrVolKey = "vcU" + memberInfo["UID"] + "Vol"
+
+                    if (Object.hasOwn(preferences, usrVolKey)) {
+                        vcUsrBoxUsrVol.textContent = "User Volume (" + preferences[usrVolKey] + "%)"
+                        vcUsrBoxUsrVolSlider.value = preferences[usrVolKey]
+                    }
+
+                    vcUsrBoxRClickMenuUsr = memberInfo["UID"]
+                    moveRClickMenuToCursorPos(vcUsrBoxRClickMenu, e)
+                    vcUsrBoxRClickMenu.style.visibility = "visible"
+                })
 
                 memberStatus.appendChild(memberName)
             }
@@ -5031,6 +5152,30 @@ How's your day?
 
             return memberBox
         }
+
+        vcUsrBoxRClickMenu.addEventListener("mousedown", (e) => e.stopPropagation())
+        vcUsrBoxViewProfile.addEventListener("click", () => {
+            showUsrProfile(getUsrInfo(vcUsrBoxRClickMenuUsr))
+            vcUsrBoxRClickMenuUsr = null
+            vcUsrBoxRClickMenu.style.visibility = "hidden"
+        })
+
+        vcUsrBoxUsrVolSlider.addEventListener("input", () => {
+            if (vcUsrBoxRClickMenuUsr == null) {
+                return
+            }
+
+            vcUsrBoxUsrVol.textContent = "User Volume (" + vcUsrBoxUsrVolSlider.value + "%)"
+            preferences["vcU" + vcUsrBoxRClickMenuUsr + "Vol"] = vcUsrBoxUsrVolSlider.value
+        })
+
+        vcUsrBoxUsrVolSlider.addEventListener("change", () => {
+            if (vcUsrBoxRClickMenuUsr == null) {
+                return
+            }
+
+            request(JSON.stringify({"type": "setPref", "key": "vcU" + vcUsrBoxRClickMenuUsr + "Vol", "value": vcUsrBoxUsrVolSlider.value}))
+        })
 
         var vcMemberCache = []
         async function showVC(vcMembers) {
@@ -5834,413 +5979,6 @@ How's your day?
                 ws.send(JSON.stringify({"type": "reqUser"}))
             }
 
-            async function updateVCControls() {
-                if (vcMuted) {
-                    vcControlMute.firstElementChild.src = "Media/microphoneMuted.png"
-                    vcControlMute.style.backgroundColor = "var(--userDND)"
-                } else {
-                    vcControlMute.firstElementChild.src = "Media/voiceChannel.png"
-                    vcControlMute.style.backgroundColor = ""
-                }
-
-                if (vcCam) {
-                    vcControlCam.firstElementChild.src = "Media/cameraGrayscale.png"
-                    vcControlCam.style.backgroundColor = "var(--userActive)"
-                } else {
-                    vcControlCam.firstElementChild.src = "Media/cameraGrayscaleOff.png"
-                    vcControlCam.style.backgroundColor = ""
-                }
-            }
-
-            async function vcStateUpdate() {
-                const data = {
-                    "action": "stateUpdate",
-                    "uid": currUID,
-                    "muted": vcMuted,
-                    "camera": vcCam
-                }
-                ws.send(JSON.stringify(data))
-                handleDataPacket(data)
-            }
-
-            var audioSinks = {}
-            var vcStateCache = {}
-            var vcMuted = false
-            var vcCam = false
-            var mediaRecorder = null
-            var pingInterval = null
-
-            async function attemptMicrophone() {
-                if (mediaRecorder) {
-                    try {
-                        mediaRecorder.stop()
-                    } catch {}
-
-                    mediaRecorder = null
-                }
-
-                vcMuted = false
-
-                const stream = await navigator.mediaDevices.getUserMedia(
-                    { audio: {
-                        "echoCancellation": true,
-                        "noiseSuppression": true
-                    }, video: false
-                }).catch(() => vcMuted = true)
-
-                await updateVCControls()
-                await vcStateUpdate()
-
-                if (vcMuted) {
-                    return false
-                }
-
-                const audioCtx = new AudioContext()
-                const source = audioCtx.createMediaStreamSource(stream)
-                const gain = audioCtx.createGain()
-
-                gain.gain.value = 0
-
-                const dest = audioCtx.createMediaStreamDestination()
-                source.connect(gain)
-                gain.connect(dest)
-
-                const preferredMimeTypes = [
-                    "audio/webm;codecs=opus",
-                    "audio/mp4;codecs=opus",
-                    "audio/webm;codecs=vorbis",
-                    "audio/webm;codecs=pcm"
-                ]
-                const mimeType = preferredMimeTypes.find((type) => MediaRecorder.isTypeSupported(type))
-                const options = mimeType ? { mimeType } : {};
-
-                mediaRecorder = new MediaRecorder(dest.stream, options)
-                let headerBlob = null
-
-                console.log("Using MimeType " + mediaRecorder.mimeType)
-
-                mediaRecorder.ondataavailable = (e) => {
-                    if (!e.data || e.data.size == 0) {
-                        return
-                    }
-
-                    if (mediaRecorder == null) {
-                        return
-                    }
-
-                    if (vcMuted) {
-                        return
-                    }
-
-                    let toBeTransmitted = null
-                    if (headerBlob == null) {
-                        headerBlob = e.data
-                        gain.gain.value = 1
-                        toBeTransmitted = e.data
-                    } else {
-                        toBeTransmitted = new Blob([headerBlob, e.data], { "type": mediaRecorder.mimeType })
-                    }
-
-                    if (toBeTransmitted == null) {
-                        return
-                    }
-
-                    convertFileToBase64(toBeTransmitted).then(b64 => {
-                        const result = {"action": "audioBlob", "uid": currUID, "blob": b64.split(",")[1], "contentType": mediaRecorder.mimeType}
-                        ws.send(JSON.stringify(result))
-                        handleDataPacket(result)
-                    })
-                }
-
-                mediaRecorder.onerror = attemptMicrophone
-
-                mediaRecorder.start(250)
-
-                return true
-            }
-
-            var videoMediaRecorder = null
-            var videoPlaybackNum = 0
-            var selfCamStream = null
-
-            async function attemptCamera() {
-                if (videoMediaRecorder != null) {
-                    try {
-                        videoMediaRecorder.stop()
-                    } catch {}
-                    videoMediaRecorder = null
-                }
-
-                vcCam = true
-
-                selfCamStream = await navigator.mediaDevices.getUserMedia(
-                    { video: {
-                        frameRate: {
-                            ideal: 10,
-                            max: 15
-                        }
-                    }
-                }).catch(() => vcCam = false)
-
-                await updateVCControls()
-                await vcStateUpdate()
-
-                if (!vcCam) {
-                    return false
-                }
-
-                const preferredMimeTypes = [
-                    "video/webm; codecs=\"av01\"",
-                    "video/mp4; codecs=\"av01\"",
-                    "video/mp4; codecs=\"avc1\"",
-                ]
-                const mimeType = preferredMimeTypes.find((type) => MediaRecorder.isTypeSupported(type))
-                const options = mimeType ? { mimeType } : {};
-
-                function videoSegment() {
-                    let chunks = []
-
-                    videoMediaRecorder = new MediaRecorder(selfCamStream, options)
-
-                    videoMediaRecorder.ondataavailable = (e) => {
-                        if (!e.data || e.data.size == 0) {
-                            return
-                        }
-
-                        chunks.push(e.data)
-                    }
-
-                    videoMediaRecorder.onstop = (e) => {
-                        if (videoMediaRecorder == null) {
-                            return
-                        }
-
-                        if (vcCam) {
-                            videoSegment();
-                        }
-
-                        if (chunks.length > 0) {
-                            const blob = new Blob(chunks, { type: videoMediaRecorder.mimeType })
-
-                            convertFileToBase64(blob).then(b64 => {
-                                const result = {"action": "videoBlob", "uid": currUID, "blob": b64.split(",")[1], "contentType": videoMediaRecorder.mimeType}
-                                ws.send(JSON.stringify(result))
-                            })
-                        }
-                    }
-
-                    videoMediaRecorder.start(1000/selfCamStream.getVideoTracks()[0].getSettings().frameRate)
-
-                    setTimeout(() => {
-                        if (videoMediaRecorder == null) {
-                            return
-                        }
-
-                        videoMediaRecorder.stop()
-                    }, 500);
-                }
-
-                videoSegment()
-
-                return true
-            }
-
-            function cleanupCam() {
-                try {
-                    videoMediaRecorder.stop()
-                } catch {}
-                videoMediaRecorder = null
-
-                if (selfCamStream) {
-                    tracks = selfCamStream.getTracks()
-
-                    for (let i = 0; i < tracks.length; i++) {
-                        tracks[i].stop()
-                    }
-
-                    selfCamStream = null
-                }
-            }
-
-            async function joinVC(CID) {
-                vcFocusedUID = -1
-                vcMuted = false
-                camera = false
-                mediaRecorder = null
-                await request(JSON.stringify({"type": "joinVC", "CID": CID}))
-                currVC = CID
-
-                const currVcState = await request(JSON.stringify({"type": "reqVcState", "CID": currVC}))
-
-                if (currVcState["type"] == "reqVcStateSuccess") {
-                    vcStateCache = currVcState["state"]
-                }
-
-                pingInterval = setInterval(() => {
-                    ws.send(JSON.stringify({"action": "ping"}))
-                }, 1000);
-
-                await attemptMicrophone()
-            }
-
-            async function leaveVC() {
-                await request(JSON.stringify({"type": "leaveVC"}))
-                currVC = -1
-                vcCam = false
-                audioSinks = {}
-
-                try {
-                    mediaRecorder.stop()
-                } catch {}
-                mediaRecorder = null
-
-                cleanupCam()
-
-                if (pingInterval) {
-                    clearInterval(pingInterval)
-                    pingInterval = null
-                }
-
-                if (chatCache["Type"] == "vc") {
-                    await moveChat(-1)
-                }
-            }
-
-            vcControlMute.addEventListener("click", () => {
-                if (mediaRecorder == null) {
-                    attemptMicrophone().then((s) => {
-                        if (!s) {
-                            openPopup("Microphone Inaccessible", "Please allow Open-LAN to use your microphone")
-                        }
-                    })
-                    return
-                }
-
-                vcMuted = !vcMuted
-                updateVCControls()
-                vcStateUpdate()
-            })
-
-            vcControlCam.addEventListener("click", () => {
-                if (vcCam) {
-                    vcCam = false
-
-                    cleanupCam()
-                    updateVCControls()
-                    vcStateUpdate()
-                } else {
-                    attemptCamera().then((s) => {
-                        if (!s) {
-                            openPopup("Camera Inaccessible", "Please allow Open-LAN to use your camera")
-                        }
-                    })
-                    return
-                }
-            })
-
-            vcControlLeave.addEventListener("click", leaveVC)
-
-            const audioCtx = new (window.AudioContext || window.webkitAudioContext)()
-
-            async function handleDataPacket(resp) {
-                if (resp["action"] == "audioBlob") {
-                    const uid = resp["uid"]
-                    const arrayBuffer = Uint8Array.from(atob(resp["blob"]), c => c.charCodeAt(0)).buffer
-
-                    if (!Object.hasOwn(audioSinks, uid)) {
-                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)()
-                        audioSinks[uid] = {
-                            "ctx": audioCtx,
-                            "time": 0
-                        }
-                    }
-
-                    const sink = audioSinks[uid]
-
-                    if (sink["ctx"].state == "suspended") {
-                        await sink["ctx"].resume()
-                    }
-
-                    if (arrayBuffer.length == 0) {
-                        console.warn("Array Buffer Empty!")
-                        return
-                    }
-
-                    const buffer = await sink["ctx"].decodeAudioData(arrayBuffer)
-                    let silent = true
-
-                    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-                        const samples = buffer.getChannelData(ch);
-                        for (let i = 0; i < samples.length; i++) {
-                            if (Math.abs(samples[i]) > 0.03) {
-                                console.log(Math.abs(samples[i]))
-                                silent = false
-                                break
-                            }
-                        }
-
-                        if (!silent) {
-                            break
-                        }
-                    }
-
-                    Array.from(document.getElementsByClassName("vcMemberBox" + uid)).forEach((e) => {
-                        if (silent) {
-                            e.style.border = ""
-                        } else {
-                            e.style.border = "2px solid var(--userActive)"
-                        }
-                    })
-
-                    if (silent) {
-                        return
-                    }
-
-                    if (resp["uid"] == currUID) {
-                        return
-                    }
-
-                    const source = sink["ctx"].createBufferSource()
-                    source.buffer = buffer
-                    source.connect(sink["ctx"].destination)
-
-                    const currTime = sink["ctx"].currentTime
-                    if (sink["time"] < currTime) {
-                        sink["time"] = currTime - 0.05
-                    }
-
-                    source.start(Math.max(sink["time"] - currTime, 0))
-                    sink["time"] += buffer.duration
-                } else if (resp["action"] == "stateUpdate") {
-                    vcStateCache[resp["uid"].toString()] = resp
-                    showVC(vcMemberCache)
-                } else if (resp["action"] == "videoBlob") {
-                    const uid = resp["uid"]
-                    const arrayBuffer = Uint8Array.from(atob(resp["blob"]), c => c.charCodeAt(0)).buffer
-                    const videoBlob = new Blob([arrayBuffer], { type: resp["contentType"] })
-                    const videoSrc = URL.createObjectURL(videoBlob)
-
-                    const standby = document.getElementsByClassName("vcMemberBoxVideo" + uid + "." + videoPlaybackNum)[0]
-                    videoPlaybackNum = (videoPlaybackNum + 1) % 2
-                    const active = document.getElementsByClassName("vcMemberBoxVideo" + uid + "." + videoPlaybackNum)[0]
-
-                    standby.src = videoSrc
-                    standby.load()
-
-                    await new Promise((resolve, reject) => {
-                        standby.addEventListener("loadeddata", resolve, { once: true })
-                        standby.addEventListener("error", reject, { once: true })
-                    });
-
-                    await standby.play().catch(() => {})
-
-                    standby.style.zIndex = 3
-                    active.style.zIndex = 2
-
-                    active.pause()
-                }
-            }
-
             async function fetchChatData() {
                 if (currChat == -1) {
                     await setEmptyChat()
@@ -6255,6 +5993,7 @@ How's your day?
                             await leaveVC()
                         }
 
+                        currChat = chatInfo["CID"]
                         await joinVC(currChat)
                     }
                 }
@@ -6399,9 +6138,13 @@ How's your day?
                                             maxIconSize = respBody["maxIconSize"]
                                             maxPfpSize = respBody["maxPfpSize"]
                                             maxMsgSize = respBody["maxMsgSize"]
+                                            maxPronounLength = respBody["maxPronounLength"]
+                                            maxBioLength = respBody["maxBioLength"]
                                             devBuild = respBody["dev"]
 
                                             textEntry.maxLength = maxMsgSize
+                                            currPronounsI.maxLength = maxPronounLength
+                                            bioArea.maxLength = maxBioLength
 
                                             console.log("Ver. " + respBody["stage"] + " " + respBody["ver"])
 
@@ -7209,8 +6952,8 @@ How's your day?
             }
 
             if (files && files.length > 0) {
-                if (files.length > 10) {
-                    openPopup("Woah there!", "Please upload up to 10 files at a time!")
+                if (files.length > maxEmbedCount) {
+                    openPopup("Woah there!", "Please upload up to " + maxEmbedCount + " files at a time!")
                     return
                 }
 
@@ -7847,5 +7590,593 @@ How's your day?
             banListFilter = fullServerSettingsBanListFilter.value
             popBanList()
         })
+    </script>
+    <script>
+        // Voicechats
+
+        async function updateVCControls() {
+            if (vcMuted) {
+                vcControlMute.firstElementChild.src = "Media/microphoneMuted.png"
+                vcControlMute.style.backgroundColor = "var(--userDND)"
+            } else {
+                vcControlMute.firstElementChild.src = "Media/voiceChannel.png"
+                vcControlMute.style.backgroundColor = ""
+            }
+
+            if (vcCam) {
+                vcControlCam.firstElementChild.src = "Media/cameraGrayscale.png"
+                vcControlCam.style.backgroundColor = "var(--userActive)"
+            } else {
+                vcControlCam.firstElementChild.src = "Media/cameraGrayscaleOff.png"
+                vcControlCam.style.backgroundColor = ""
+            }
+        }
+
+        async function vcStateUpdate() {
+            const data = {
+                "action": "stateUpdate",
+                "uid": currUID,
+                "muted": vcMuted,
+                "camera": vcCam
+            }
+            ws.send(JSON.stringify(data))
+            handleDataPacket(data)
+        }
+
+        var audioSinks = {}
+        var vcStateCache = {}
+        var vcMuted = false
+        var vcCam = false
+        var vcAudioGain = null
+        var mediaRecorder = null
+
+        var currAudioInput = null
+        var currAudioOutput = null
+
+        async function attemptMicrophone() {
+            if (mediaRecorder) {
+                try {
+                    mediaRecorder.stop()
+                } catch {}
+
+                mediaRecorder = null
+            }
+
+            vcMuted = false
+
+            const conditions = {
+                audio: {
+                    "echoCancellation": true,
+                    "noiseSuppression": true
+                }, video: false
+            }
+
+            if (currAudioInput != null) {
+                conditions.audio["deviceId"] = { exact: currAudioInput }
+            }
+
+            const stream = await navigator.mediaDevices.getUserMedia(conditions).catch(() => vcMuted = true)
+
+            await updateVCControls()
+            await vcStateUpdate()
+
+            if (vcMuted) {
+                return false
+            }
+
+            currAudioInput = stream.getAudioTracks()[0].getSettings().deviceId
+            setDeviceList()
+
+            const audioCtx = new AudioContext()
+            const source = audioCtx.createMediaStreamSource(stream)
+            vcAudioGain = audioCtx.createGain()
+
+            vcAudioGain.gain.value = 0
+
+            const dest = audioCtx.createMediaStreamDestination()
+            source.connect(vcAudioGain)
+            vcAudioGain.connect(dest)
+
+            const preferredMimeTypes = [
+                "audio/webm;codecs=opus",
+                "audio/mp4;codecs=opus",
+                "audio/webm;codecs=vorbis",
+                "audio/webm;codecs=pcm"
+            ]
+            const mimeType = preferredMimeTypes.find((type) => MediaRecorder.isTypeSupported(type))
+            const options = mimeType ? { mimeType } : {};
+
+            mediaRecorder = new MediaRecorder(dest.stream, options)
+            let headerBlob = null
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (!e.data || e.data.size == 0) {
+                    return
+                }
+
+                if (mediaRecorder == null) {
+                    return
+                }
+
+                if (vcMuted) {
+                    return
+                }
+
+                let toBeTransmitted = null
+                if (headerBlob == null) {
+                    headerBlob = e.data
+                    vcAudioGain.gain.value = vcControlInputVol.value / 100
+                    toBeTransmitted = e.data
+                } else {
+                    toBeTransmitted = new Blob([headerBlob, e.data], { "type": mediaRecorder.mimeType })
+                }
+
+                if (toBeTransmitted == null) {
+                    return
+                }
+
+                convertFileToBase64(toBeTransmitted).then(b64 => {
+                    const result = {"action": "audioBlob", "uid": currUID, "blob": b64.split(",")[1], "contentType": mediaRecorder.mimeType}
+                    ws.send(JSON.stringify(result))
+                    handleDataPacket(result)
+                })
+            }
+
+            mediaRecorder.onerror = attemptMicrophone
+
+            mediaRecorder.start(250)
+
+            return true
+        }
+
+        var videoMediaRecorder = null
+        var videoPlaybackNum = 0
+        var selfCamStream = null
+
+        var currCameraInput = null
+
+        async function attemptCamera() {
+            if (videoMediaRecorder != null) {
+                try {
+                    videoMediaRecorder.stop()
+                } catch {}
+                videoMediaRecorder = null
+            }
+
+            vcCam = true
+
+            selfCamStream = await navigator.mediaDevices.getUserMedia(
+                { video: {
+                    frameRate: {
+                        ideal: 10,
+                        max: 15
+                    },
+                    width: {
+                        ideal: 854,
+                        max: 1280
+                    },
+                    height: {
+                        ideal: 480,
+                        max: 720
+                    },
+                    deviceId: currCameraInput
+                }
+            }).catch(() => vcCam = false)
+
+            await updateVCControls()
+            await vcStateUpdate()
+
+            if (!vcCam) {
+                return false
+            }
+
+            currCameraInput = selfCamStream.getVideoTracks()[0].getSettings().deviceId
+            setDeviceList()
+
+            const preferredMimeTypes = [
+                "video/webm; codecs=\"av01\"",
+                "video/mp4; codecs=\"av01\"",
+                "video/mp4; codecs=\"avc1\"",
+            ]
+            const mimeType = preferredMimeTypes.find((type) => MediaRecorder.isTypeSupported(type))
+            const options = mimeType ? { mimeType } : {};
+
+            function videoSegment() {
+                let chunks = []
+
+                videoMediaRecorder = new MediaRecorder(selfCamStream, options)
+
+                videoMediaRecorder.ondataavailable = (e) => {
+                    if (!e.data || e.data.size == 0) {
+                        return
+                    }
+
+                    chunks.push(e.data)
+                }
+
+                videoMediaRecorder.onstop = (e) => {
+                    if (videoMediaRecorder == null) {
+                        return
+                    }
+
+                    if (vcCam) {
+                        videoSegment();
+                    }
+
+                    if (chunks.length > 0) {
+                        const blob = new Blob(chunks, { type: videoMediaRecorder.mimeType })
+
+                        convertFileToBase64(blob).then(b64 => {
+                            const result = {"action": "videoBlob", "uid": currUID, "blob": b64.split(",")[1], "contentType": videoMediaRecorder.mimeType}
+                            ws.send(JSON.stringify(result))
+                        })
+                    }
+                }
+
+                videoMediaRecorder.onerror = attemptCamera
+
+                videoMediaRecorder.start(1000/selfCamStream.getVideoTracks()[0].getSettings().frameRate)
+
+                setTimeout(() => {
+                    if (videoMediaRecorder == null) {
+                        return
+                    }
+
+                    videoMediaRecorder.stop()
+                }, 500);
+            }
+
+            videoSegment()
+
+            return true
+        }
+
+        function cleanupCam() {
+            try {
+                videoMediaRecorder.stop()
+            } catch {}
+            videoMediaRecorder = null
+
+            if (selfCamStream) {
+                tracks = selfCamStream.getTracks()
+
+                for (let i = 0; i < tracks.length; i++) {
+                    tracks[i].stop()
+                }
+
+                selfCamStream = null
+            }
+        }
+
+        var pingInterval = null
+        async function joinVC(CID) {
+            vcFocusedUID = -1
+            vcMuted = false
+            camera = false
+            vcAudioGain = null
+            mediaRecorder = null
+            await request(JSON.stringify({"type": "joinVC", "CID": CID}))
+            currVC = CID
+
+            if (pingInterval != null) {
+                clearInterval(pingInterval)
+            }
+
+            pingInterval = setInterval(() => {
+                ws.send(JSON.stringify({"action": "ping"}))
+            }, 5000);
+
+            const currVcState = await request(JSON.stringify({"type": "reqVcState", "CID": currVC}))
+
+            if (currVcState["type"] == "reqVcStateSuccess") {
+                vcStateCache = currVcState["state"]
+            }
+
+            await attemptMicrophone()
+        }
+
+        async function leaveVC() {
+            await request(JSON.stringify({"type": "leaveVC"}))
+            currVC = -1
+            vcCam = false
+            audioSinks = {}
+            vcAudioGain = null
+
+            if (pingInterval != null) {
+                clearInterval(pingInterval)
+                pingInterval = null
+            }
+
+            try {
+                mediaRecorder.stop()
+            } catch {}
+            mediaRecorder = null
+
+            cleanupCam()
+
+            if (chatCache && chatCache["Type"] == "vc") {
+                await moveChat(-1)
+            }
+        }
+
+        vcControlMute.addEventListener("click", () => {
+            if (mediaRecorder == null) {
+                attemptMicrophone().then((s) => {
+                    if (!s) {
+                        openPopup("Microphone Inaccessible", "Please allow Open-LAN to use your microphone")
+                    }
+                })
+                return
+            }
+
+            vcMuted = !vcMuted
+            updateVCControls()
+            vcStateUpdate()
+        })
+
+        vcControlCam.addEventListener("click", () => {
+            if (vcCam) {
+                vcCam = false
+
+                cleanupCam()
+                updateVCControls()
+                vcStateUpdate()
+            } else {
+                attemptCamera().then((s) => {
+                    if (!s) {
+                        openPopup("Camera Inaccessible", "Please allow Open-LAN to use your camera")
+                    }
+                })
+                return
+            }
+        })
+
+        vcControlMuteExpand.addEventListener("click", (e) => {
+            moveRClickMenuToCursorPos(vcControlMuteExpandDropdown, e)
+            vcControlMuteExpandDropdown.style.visibility = "visible"
+            vcControlCamExpandDropdown.style.visibility = "hidden"
+            e.stopPropagation()
+        })
+
+        vcControlCamExpand.addEventListener("click", (e) => {
+            moveRClickMenuToCursorPos(vcControlCamExpandDropdown, e)
+            vcControlCamExpandDropdown.style.visibility = "visible"
+            vcControlMuteExpandDropdown.style.visibility = "hidden"
+            e.stopPropagation()
+        })
+
+        vcControlMuteExpandDropdown.addEventListener("click", (e) => e.stopPropagation())
+        vcControlCamExpandDropdown.addEventListener("click", (e) => e.stopPropagation())
+        document.addEventListener("click", () => {
+            vcControlMuteExpandDropdown.style.visibility = ""
+            vcControlCamExpandDropdown.style.visibility = ""
+        })
+
+        vcControlInputVol.addEventListener("input", () => {
+            vcControlInputVolLabel.textContent = "Input Volume (" + vcControlInputVol.value + "%)"
+
+            if (vcAudioGain != null) {
+                vcAudioGain.gain.value = vcControlInputVol.value / 100
+            }
+        })
+
+        vcControlOutputVol.addEventListener("input", () => {
+            vcControlOutputVolLabel.textContent = "Output Volume (" + vcControlOutputVol.value + "%)"
+        })
+
+        vcControlInputVol.addEventListener("change", () => {
+            request(JSON.stringify({"type": "setPref", "key": "inputVol", "value": vcControlInputVol.value}))
+        })
+
+        vcControlOutputVol.addEventListener("change", () => {
+            request(JSON.stringify({"type": "setPref", "key": "outputVol", "value": vcControlOutputVol.value}))
+        })
+
+        vcControlLeave.addEventListener("click", leaveVC)
+
+        var usrPlaybackNum = {}
+        async function handleDataPacket(resp) {
+            if (resp["action"] == "audioBlob") {
+                const uid = resp["uid"]
+                const arrayBuffer = Uint8Array.from(atob(resp["blob"]), c => c.charCodeAt(0)).buffer
+
+                if (!Object.hasOwn(audioSinks, uid)) {
+                    const audioCtx = new AudioContext()
+                    audioSinks[uid] = {
+                        "ctx": audioCtx,
+                        "time": 0
+                    }
+                }
+
+                const sink = audioSinks[uid]
+
+                if (sink["ctx"].state == "suspended") {
+                    await sink["ctx"].resume()
+                }
+
+                if (arrayBuffer.length == 0) {
+                    console.warn("Array Buffer Empty!")
+                    return
+                }
+
+                const buffer = await sink["ctx"].decodeAudioData(arrayBuffer)
+                let silent = true
+
+                for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+                    const samples = buffer.getChannelData(ch);
+                    for (let i = 0; i < samples.length; i++) {
+                        if (Math.abs(samples[i]) > 0.03) {
+                            silent = false
+                            break
+                        }
+                    }
+
+                    if (!silent) {
+                        break
+                    }
+                }
+
+                Array.from(document.getElementsByClassName("vcMemberBox" + uid)).forEach((e) => {
+                    if (silent) {
+                        e.style.border = ""
+                    } else {
+                        e.style.border = "2px solid var(--userActive)"
+                    }
+                })
+
+                if (silent) {
+                    return
+                }
+
+                if (resp["uid"] == currUID) {
+                    return
+                }
+
+                const source = sink["ctx"].createBufferSource()
+                source.buffer = buffer
+
+                const usrVolKey = "vcU" + vcUsrBoxRClickMenuUsr + "Vol"
+                let volMult = 1
+
+                if (Object.hasOwn(preferences, usrVolKey)) {
+                    volMult = preferences[usrVolKey] / 100
+                }
+
+                const outputMasterVolNode = sink["ctx"].createGain()
+                outputMasterVolNode.gain.value = (vcControlOutputVol.value / 100) * volMult
+                source.connect(outputMasterVolNode)
+                outputMasterVolNode.connect(sink["ctx"].destination)
+
+                const currTime = sink["ctx"].currentTime
+                if (sink["time"] < currTime) {
+                    sink["time"] = currTime - 0.05
+                }
+
+                source.start(Math.max(sink["time"] - currTime, 0))
+                sink["time"] += buffer.duration
+            } else if (resp["action"] == "stateUpdate") {
+                vcStateCache[resp["uid"].toString()] = resp
+                showVC(vcMemberCache)
+            } else if (resp["action"] == "videoBlob") {
+                const uid = resp["uid"]
+                const arrayBuffer = Uint8Array.from(atob(resp["blob"]), c => c.charCodeAt(0)).buffer
+                const videoBlob = new Blob([arrayBuffer], { type: resp["contentType"] })
+                const videoSrc = URL.createObjectURL(videoBlob)
+
+                if (!Object.hasOwn(usrPlaybackNum, uid)) {
+                    usrPlaybackNum[uid] = 0
+                }
+
+                const standby = document.getElementsByClassName("vcMemberBoxVideo" + uid + "." + usrPlaybackNum[uid])[0]
+                usrPlaybackNum[uid] = (usrPlaybackNum[uid] + 1) % 2
+                const active = document.getElementsByClassName("vcMemberBoxVideo" + uid + "." + usrPlaybackNum[uid])[0]
+
+                standby.src = videoSrc
+                standby.load()
+
+                await new Promise((resolve, reject) => {
+                    standby.addEventListener("loadeddata", resolve, { once: true })
+                    standby.addEventListener("error", reject, { once: true })
+                });
+
+                await standby.play().catch(() => {})
+
+                standby.style.zIndex = 3
+                active.style.zIndex = 2
+
+                active.pause()
+            }
+        }
+
+        async function setDeviceList() {
+            const devices = await navigator.mediaDevices.enumerateDevices()
+            const newAudioInputList = []
+            const newAudioOutputList = []
+            const newCameraList = []
+
+            for (let i = 0; i < devices.length; i++) {
+                const device = devices[i];
+                const deviceDiv = document.createElement("div")
+                deviceDiv.classList = "vcDropdownListItem"
+
+                const deviceBtn = document.createElement("input")
+                deviceBtn.classList = "vcDropdownListItemBtn"
+                deviceBtn.type = "radio"
+                deviceBtn.id = "vc;" + device.kind + ";" + device.deviceId
+                deviceBtn.value = device.deviceId
+                deviceBtn.name = "vc;" + device.kind
+
+                const deviceLabel = document.createElement("label")
+                deviceLabel.classList = "font white vcDropdownListItemLabel"
+                deviceLabel.htmlFor = "vc;" + device.kind + ";" + device.deviceId
+                deviceLabel.title = device.label
+                deviceLabel.textContent = device.label
+
+                deviceDiv.appendChild(deviceBtn)
+                deviceDiv.appendChild(deviceLabel)
+
+                if (device.kind == "audioinput") {
+                    if (device.deviceId == currAudioInput) {
+                        deviceBtn.checked = true
+                    }
+
+                    deviceBtn.addEventListener("input", () => {
+                        currAudioInput = device.deviceId
+                        attemptMicrophone()
+                    })
+
+                    newAudioInputList.push(deviceDiv)
+                } else if (device.kind == "audiooutput") {
+                    if (currAudioOutput == null) {
+                        currAudioOutput = device.deviceId
+                    }
+
+                    if (device.deviceId == currAudioOutput) {
+                        deviceBtn.checked = true
+                    }
+
+                    deviceBtn.addEventListener("input", () => {
+                        currAudioOutput = device.deviceId
+
+                        for (const [key, val] of Object.entries(audioSinks)) {
+                            const ctx = val.ctx
+
+                            if (ctx) {
+                                ctx.setSinkId(device.deviceId)
+                            }
+                        }
+                    })
+
+                    newAudioOutputList.push(deviceDiv)
+                } else if (device.kind == "videoinput") {
+                    if (currCameraInput == null) {
+                        currCameraInput = device.deviceId
+                    }
+
+                    if (device.deviceId == currCameraInput) {
+                        deviceBtn.checked = true
+                    }
+
+                    deviceBtn.addEventListener("input", () => {
+                        currCameraInput = device.deviceId
+                        attemptCamera()
+                    })
+
+                    newCameraList.push(deviceDiv)
+                } else {
+                    console.warn("TODO: Make type "+ device.kind)
+                }
+            }
+
+            replaceChildren(vcControlAudioInputDeviceList, newAudioInputList)
+            replaceChildren(vcControlAudioOutputDeviceList, newAudioOutputList)
+            replaceChildren(vcControlCameraDeviceList, newCameraList)
+        }
+
+        navigator.mediaDevices.addEventListener("devicechange", () => {
+            setDeviceList()
+        })
+
+        setDeviceList()
     </script>
 </html>

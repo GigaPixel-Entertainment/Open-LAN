@@ -738,6 +738,16 @@ footer > a {
     pointer-events: none;
 }
 
+.vcControlExpand {
+    margin: .5em;
+    padding: .25em;
+    margin-left: 0;
+    height: calc(100% - 1em);
+    background-color: var(--acc5);
+    border: none;
+    cursor: pointer;
+}
+
 #embedList {
     position: absolute;
     width: 100%;
@@ -3011,7 +3021,7 @@ div #bdayVis {
     background: rgba(0, 0, 0, 0.75);
     visibility: hidden;
     opacity: 0;
-    z-index: 10;
+    z-index: 90;
 
     transition: opacity 250ms linear;
 }
@@ -3050,6 +3060,63 @@ div #bdayVis {
     font-size: 2em;
     border: none;
     border-radius: 0;
+}
+
+.vcDropdownSeparator {
+    width: 100%;
+    border: 1px solid var(--acc2);
+}
+
+.vcDropdownItem {
+    width: calc(100% - 1em);
+    background: var(--acc2);
+    border: none;
+    margin: .5em;
+}
+
+.vcDropdownItem2 {
+    width: 100%;
+    border: none;
+}
+
+.vcDropdownItemSlider {
+    width: calc(100% - 1em);
+    margin: .5em;
+    accent-color: var(--highlight);
+    border: none;
+}
+
+.vcDropdownItemText {
+    margin: 0;
+    margin-left: .1em;
+}
+
+.vcDropdownList {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 10em;
+    overflow-y: auto;
+}
+
+.vcDropdownListItem {
+    width: 100%;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: row;
+}
+
+.vcDropdownListItemBtn {
+    accent-color: var(--highlight);
+    flex-shrink: 0;
+}
+
+.vcDropdownListItemLabel {
+    min-width: 0;
+    width: 100%;
+    white-space: pre;
+    mask-image: linear-gradient(to right, black 80%, transparent 100%);
 }
 
 .vcMemberList {
@@ -3145,7 +3212,7 @@ div #bdayVis {
     margin: 0;
     width: fit-content;
     bottom: 0;
-    left: 1em;
+    left: .5em;
 }
 
 .vcMemberBoxOverlay {
