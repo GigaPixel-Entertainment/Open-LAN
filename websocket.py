@@ -551,6 +551,10 @@ class WS():
                     lastRealMsg = msg
                     break
 
+            vcMembers = []
+            if chat["Type"] == "vc" and cid in self.activeVCs:
+                vcMembers = [getattr(ws2, "UID", None) for ws2 in self.activeVCs[cid]]
+
             metaList.append({
                 "CID": chat["CID"],
                 "type": chat["Type"],
@@ -558,6 +562,7 @@ class WS():
                 "icon": chat["Icon"] if "Icon" in chat else random.choice(self.DEFAULT_PFPS),
                 "recipients": chat["Recipients"],
                 "numMsgs": len(chat["messages"]),
+                "vcMembers": vcMembers,
                 "Server": chat["Server"] if "Server" in chat else -1,
                 "lastMsg": {
                     "time": lastMsg["time"] if lastMsg else chat["Time"],
@@ -592,7 +597,7 @@ class WS():
 
         vcMembers = []
         if chat["Type"] == "vc" and decryptedBody["CID"] in self.activeVCs:
-            vcMembers = [self.getUserIdFromAuthToken(getattr(ws2, "authToken", None)) for ws2 in self.activeVCs[decryptedBody["CID"]]]
+            vcMembers = [getattr(ws2, "UID", None) for ws2 in self.activeVCs[decryptedBody["CID"]]]
 
         pagedChat["vcMembers"] = [x for x in vcMembers if x is not None]
 
@@ -2750,6 +2755,11 @@ class WS():
             await self.wsSendEncrypted(ws, {"type": "reqAudioInfoFailed"}, trackerId)
 
     async def vcUpdate(self, cid):
+        chat = self.getChatFromCID(cid)
+
+        if chat is None:
+            return
+
         members = []
 
         for ws2 in self.activeVCs[cid]:
@@ -2765,7 +2775,7 @@ class WS():
             if self.tokenInChat(getattr(ws2, "authToken", None), cid):
                 clients.append(ws2)
 
-        await self.wsBroadcastEncrypted(clients, {"type": "vcUpdate", "CID": cid, "vcMembers": members})
+        await self.wsBroadcastEncrypted(clients, {"type": "vcUpdate", "CID": cid, "SID": chat["Server"] if "Server" in chat else -1, "vcMembers": members})
 
     async def joinVC(self, ws, decryptedBody, authToken, trackerId) -> None:
         if not self.checkFields(decryptedBody, ["CID"]):

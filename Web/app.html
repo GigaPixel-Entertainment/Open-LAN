@@ -2502,12 +2502,7 @@ How's your day?
                         }
 
                         const chatDiv = document.createElement("div")
-                        chatDiv.style.width = "100%"
-                        chatDiv.style.height = "40px"
-                        chatDiv.style.display = "flex"
-                        chatDiv.style.flexDirection = "row"
-                        chatDiv.style.alignItems = "center"
-                        chatDiv.style.cursor = "pointer"
+                        chatDiv.classList = "sListChatDiv"
 
                         if (serverCache["Owner"] == currUID) {
                             chatDiv.draggable = true
@@ -2617,6 +2612,37 @@ How's your day?
                         chatDiv.appendChild(channelName)
 
                         serverChannels.push(chatDiv)
+
+                        if (chat["type"] == "vc" && chat["vcMembers"].length > 0) {
+                            const vcMembers = document.createElement("div")
+                            vcMembers.classList = "chatDivVcMembers"
+
+                            if (currChat == chatID) {
+                                vcMembers.style.background = "var(--acc2)"
+                            }
+
+                            for (let mIdx = 0; mIdx < chat["vcMembers"].length; mIdx++) {
+                                const member = chat["vcMembers"][mIdx];
+                                const memberInfo = await reqUsrInfo(member)
+
+                                const memberDiv = document.createElement("div")
+                                memberDiv.classList = "chatDivVcMember"
+
+                                const memberPfp = document.createElement("img")
+                                memberPfp.classList = "chatDivVcMemberPfp"
+                                memberPfp.src = memberInfo["pfp"]
+
+                                const memberDn = document.createElement("p")
+                                memberDn.classList = "font white chatDivVcMemberDn"
+                                memberDn.textContent = memberInfo["displayname"]
+
+                                memberDiv.appendChild(memberPfp)
+                                memberDiv.appendChild(memberDn)
+                                vcMembers.appendChild(memberDiv)
+                            }
+
+                            serverChannels.push(vcMembers)
+                        }
 
                         if (idx == category["Chats"].length - 1) {
                             const dropLocation = newChannelDroplocation(category["categoryID"], idx + 1)
@@ -6172,6 +6198,13 @@ How's your day?
                                             if (currChat == respBody["CID"]) {
                                                 showVC(respBody["vcMembers"])
                                             }
+
+                                            if (currServer == respBody["SID"] && currServer != -1 && Object.hasOwn(chatMetaCache, respBody["CID"])) {
+                                                chatMetaCache[respBody["CID"]]["vcMembers"] = respBody["vcMembers"]
+                                                setChatList()
+                                            }
+
+                                            setServerList()
                                         }
 
                                         if (respBody["type"] == "updateCachedPfp") {

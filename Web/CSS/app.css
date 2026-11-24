@@ -1990,6 +1990,44 @@ div #bdayVis {
     white-space: nowrap;
 }
 
+.sListChatDiv {
+    width: 100%;
+    height: 40px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    cursor: pointer;
+}
+
+.chatDivVcMembers {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.chatDivVcMember {
+    width: calc(100% - 2em);
+    margin-left: 2em;
+    height: 2em;
+
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.chatDivVcMemberPfp {
+    height: calc(100% - .5em);
+    margin: .25em;
+    aspect-ratio: 1;
+    border-radius: 9999px;
+}
+
+.chatDivVcMemberDn {
+    min-width: 0;
+    margin: 0;
+    text-box-trim: trim-both;
+}
+
 .genericSettings {
     position: absolute;
     top: 50%;

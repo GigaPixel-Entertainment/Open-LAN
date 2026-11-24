@@ -283,6 +283,7 @@ if __name__ == "__main__":
 
     ipAddrs = httphelper.getIpAddrs()
 
+    config.CA_CERT_DIR.mkdir(exist_ok=True)
     if not config.SERVER_CERT_FILE.exists() and not config.SERVER_KEY_FILE.exists():
         logging.info("Generating new certificate and key!")
         privateKey = rsa.generate_private_key(public_exponent=65537, key_size=4096)
