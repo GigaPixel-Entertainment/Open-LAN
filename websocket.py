@@ -1796,7 +1796,11 @@ class WS():
             vcMembers = []
             for chat in chats:
                 if chat in self.activeVCs:
-                    vcMembers.append(*self.activeVCs[chat])
+                    for ws2 in self.activeVCs[chat]:
+                        uid = getattr(ws2, "UID", None)
+
+                        if uid is not None:
+                            vcMembers.append(uid)
 
             sstring = self.getServerSString(server)
 
