@@ -3092,6 +3092,16 @@ div #bdayVis {
     visibility: hidden;
 }
 
+.serverIconVcIndicator {
+    position: absolute;
+    top: -5px;
+    right: 5px;
+    height: 1.5em;
+    border-radius: 9999px;
+    border: 1px solid var(--acc4);
+    background-color: var(--acc3);
+}
+
 .pagingButton {
     width: 100%;
     background-color: var(--button);

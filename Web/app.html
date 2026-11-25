@@ -569,6 +569,7 @@ How's your day?
         var maxMsgSize = 4000
         var maxPronounLength = 20
         var maxBioLength = 2500
+        var vcEnabled = true
         var devBuild = false
 
         var currVC = -1
@@ -2963,6 +2964,15 @@ How's your day?
                 })
 
                 serverIconParent.appendChild(serverIcon)
+
+                if (serverMeta["vcMembers"].length > 0) {
+                    const serverVcIndicator = document.createElement("img")
+                    serverVcIndicator.classList = "serverIconVcIndicator"
+                    serverVcIndicator.src = "Media/voiceChannel.png"
+
+                    serverIconParent.appendChild(serverVcIndicator)
+                }
+
                 serverList2.push(serverIconParent)
 
                 if (ind == servers.length - 1) {
@@ -5716,6 +5726,13 @@ How's your day?
             newChannelCreate.disabled = true
             channelTypeText.checked = true
             channelTypeVoice.checked = false
+            channelTypeVoice.disabled = false
+            channelTypeVoice.title = ""
+
+            if (!vcEnabled) {
+                channelTypeVoice.disabled = true
+                channelTypeVoice.title = "This server blocks the creation of voice channels!"
+            }
 
             newChannelWrapper.style.visibility = "visible"
             newChannelWrapper.style.opacity = "1"
@@ -6166,6 +6183,7 @@ How's your day?
                                             maxMsgSize = respBody["maxMsgSize"]
                                             maxPronounLength = respBody["maxPronounLength"]
                                             maxBioLength = respBody["maxBioLength"]
+                                            vcEnabled = respBody["vcEnabled"]
                                             devBuild = respBody["dev"]
 
                                             textEntry.maxLength = maxMsgSize
@@ -6204,7 +6222,10 @@ How's your day?
                                                 setChatList()
                                             }
 
-                                            setServerList()
+                                            if (Object.hasOwn(ServerMetaCache, respBody["SID"])) {
+                                                ServerMetaCache[respBody["SID"]]["vcMembers"] = respBody["vcMembers"]
+                                                setServerList()
+                                            }
                                         }
 
                                         if (respBody["type"] == "updateCachedPfp") {
@@ -7883,6 +7904,11 @@ How's your day?
 
         var pingInterval = null
         async function joinVC(CID) {
+            if (!vcEnabled) {
+                moveChat(-1)
+                return
+            }
+
             vcFocusedUID = -1
             vcMuted = false
             camera = false

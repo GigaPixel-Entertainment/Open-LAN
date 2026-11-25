@@ -507,7 +507,8 @@ class WS():
             "maxEmbedSize": config.MAX_EMBED_SIZE,
             "maxEmbedCount": config.MAX_EMBED_COUNT,
             "maxPronounLength": config.MAX_PRONOUNS_LENGTH,
-            "maxBioLength": config.MAX_BIO_LENGTH
+            "maxBioLength": config.MAX_BIO_LENGTH,
+            "vcEnabled": config.VC_ENABLED
             }, trackerId)
         return
 
@@ -1787,12 +1788,23 @@ class WS():
             if not server:
                 continue
 
+            chats = []
+            for cate in server["Categories"]:
+                for chat in cate["Chats"]:
+                    chats.append(chat)
+
+            vcMembers = []
+            for chat in chats:
+                if chat in self.activeVCs:
+                    vcMembers.append(*self.activeVCs[chat])
+
             sstring = self.getServerSString(server)
 
             metaList.append({
                 "SID": server["SID"],
                 "icon": server["Icon"],
                 "name": server["Name"],
+                "vcMembers": vcMembers,
                 "SString": sstring
             })
 
@@ -1867,6 +1879,10 @@ class WS():
             channelName = "New Channel"
 
         if channelType != "channel" and channelType != "vc":
+            await self.wsSendEncrypted(ws, {"type": "newChannelFailed"}, trackerId)
+            return
+
+        if channelType == "vc" and not config.VC_ENABLED:
             await self.wsSendEncrypted(ws, {"type": "newChannelFailed"}, trackerId)
             return
 
@@ -2779,6 +2795,10 @@ class WS():
 
     async def joinVC(self, ws, decryptedBody, authToken, trackerId) -> None:
         if not self.checkFields(decryptedBody, ["CID"]):
+            await self.wsSendEncrypted(ws, {"type": "joinVCFailed"}, trackerId)
+            return
+
+        if not config.VC_ENABLED:
             await self.wsSendEncrypted(ws, {"type": "joinVCFailed"}, trackerId)
             return
 
