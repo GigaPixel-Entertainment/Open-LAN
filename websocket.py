@@ -1883,7 +1883,7 @@ class WS():
         if len(channelName) == 0 or len(channelName) > 100:
             channelName = "New Channel"
 
-        if channelType != "channel" and channelType != "vc":
+        if channelType not in ("channel", "vc"):
             await self.wsSendEncrypted(ws, {"type": "newChannelFailed"}, trackerId)
             return
 
@@ -2624,7 +2624,8 @@ class WS():
         if usrInfo is None or usrId is None:
             try:
                 self.PWD_HASHER.verify(self.DUMMY_HASH, usrPwd)
-            except: pass
+            except:
+                pass
 
             await self.wsSendEncrypted(ws, {"type": "reqResetPwdTokenFailed"}, trackerId)
             return

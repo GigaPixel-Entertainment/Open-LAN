@@ -6,7 +6,6 @@
 from http.server import BaseHTTPRequestHandler
 from http.client import responses
 from io import BytesIO
-import minify_html
 import mimetypes
 import logging
 import pathlib
@@ -16,6 +15,7 @@ import socket
 import gzip
 
 from cryptography.fernet import Fernet
+import minify_html
 import zstandard
 import psutil # type: ignore
 import brotli
