@@ -12,7 +12,7 @@ jobs:
     permissions: read-all
     strategy:
       matrix:
-        python-version: ["3.13", "3.14"]
+        python-version: ["3.13", "3.14", "3.15"]
     steps:
     - uses: actions/checkout@v4
     - name: Set up Python ${{ matrix.python-version }}
@@ -27,4 +27,4 @@ jobs:
         pip install pylint
     - name: Analysing the code with pylint
       run: |
-        pylint $(git ls-files '*.py') --extension-pkg-allow-list orjson --extension-pkg-allow-list minify_html --fail-under 8.0
+        pylint $(git ls-files '*.py') --extension-pkg-allow-list orjson,minify_html --fail-under 8.0
