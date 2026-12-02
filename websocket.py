@@ -52,7 +52,8 @@ class WS():
         )
 
         self.WS_CLIENTS: set[ServerConnection] = set()
-        self.RATELIMITED_IPS: list[dict] = []
+        self.LOGIN_RATELIMITED_IPS: dict[str, dict] = {}
+        self.SIGNUP_RATELIMITED_IPS: list[dict] = []
         self.DUMMY_HASH: str = self.PWD_HASHER.hash("DUMMY_PW")
         self.PRIV_KEY = ec.generate_private_key(ec.SECP256R1())
         self.PUB_KEY = self.PRIV_KEY.public_key().public_bytes(
@@ -2944,6 +2945,23 @@ class WS():
                             await self.wsSendEncrypted(ws, {"type": "loginFailed"})
                             continue
 
+                        wsIp = ws.remote_address[0]
+
+                        if wsIp in self.LOGIN_RATELIMITED_IPS:
+                            if time.time() - self.LOGIN_RATELIMITED_IPS[wsIp]["lastFailed"] < config.LOGIN_RATELIMIT_CLEAR_AFTER:
+                                numAttempts = self.LOGIN_RATELIMITED_IPS[wsIp]["numFailed"]
+                                numMults = numAttempts - config.MAX_FAILED_LOGINS_UNTIL_RATELIMIT
+
+                                if numMults >= 0:
+                                    totalTime = min(config.LOGIN_RATELIMIT_INITIAL * math.pow(config.LOGIN_RATELIMIT_MULTI, numMults), config.LOGIN_RATELIMIT_MAX)
+                                    remainingTime = -(time.time() - (self.LOGIN_RATELIMITED_IPS[wsIp]["lastFailed"] + totalTime))
+
+                                    if remainingTime > 0:
+                                        await self.wsSendEncrypted(ws, {"type": "loginFailed", "retryAfter": remainingTime})
+                                        continue
+                            else:
+                                self.LOGIN_RATELIMITED_IPS[wsIp]["numFailed"] = 0
+
                         found = False
 
                         usrPwd = base64.b64decode(decryptedBody["password"])
@@ -2960,6 +2978,9 @@ class WS():
                                     token = secrets.token_urlsafe(32)
                                     self.SHORT_REDIRECT_TOKENS[usr["USRNAME"]] = {"TOKEN":token,"EXPIRES": time.time() + config.REDIRECT_TOKEN_EXPIRES_SEC}
                                     await self.wsSendEncrypted(ws, {"type":"loginSuccess","redirect":f"/api/login?TK={token}"})
+
+                                    if config.LOGIN_RATELIMIT_CLEAR_AFTER_SUCCESS and wsIp in self.LOGIN_RATELIMITED_IPS:
+                                        self.LOGIN_RATELIMITED_IPS[wsIp]["numFailed"] = 0
                                 else:
                                     await self.wsSendEncrypted(ws, {"type":"loginFailed"})
 
@@ -2967,11 +2988,26 @@ class WS():
 
                         if not found:
                             try:
+                                if ws.remote_address[0] in self.LOGIN_RATELIMITED_IPS:
+                                    self.LOGIN_RATELIMITED_IPS[wsIp]["numFailed"] += 1
+                                    self.LOGIN_RATELIMITED_IPS[wsIp]["lastFailed"] = time.time()
+                                else:
+                                    self.LOGIN_RATELIMITED_IPS[wsIp] = {"numFailed": 1, "lastFailed": time.time()}
+
                                 self.PWD_HASHER.verify(self.DUMMY_HASH, usrPwd)
                             except: pass
 
                             await self.wsSendEncrypted(ws, {"type":"loginFailed"})
 
+                            numAttempts = self.LOGIN_RATELIMITED_IPS[wsIp]["numFailed"]
+                            numMults = numAttempts - config.MAX_FAILED_LOGINS_UNTIL_RATELIMIT
+
+                            if numMults >= 0:
+                                totalTime = min(config.LOGIN_RATELIMIT_INITIAL * math.pow(config.LOGIN_RATELIMIT_MULTI, numMults), config.LOGIN_RATELIMIT_MAX)
+                                remainingTime = -(time.time() - (self.LOGIN_RATELIMITED_IPS[wsIp]["lastFailed"] + totalTime))
+
+                                if remainingTime > 0:
+                                    await self.wsSendEncrypted(ws, {"type": "loginFailed", "retryAfter": remainingTime})
                         continue
 
                     if decryptedBody["type"] == "signup":
@@ -2981,12 +3017,12 @@ class WS():
 
                         allowed = True
 
-                        for ip in copy.copy(self.RATELIMITED_IPS):
+                        for ip in copy.copy(self.SIGNUP_RATELIMITED_IPS):
                             if ip["ip"] == ws.remote_address[0]:
                                 if ip["expire"] > time.time():
                                     allowed = False
                                 else:
-                                    self.RATELIMITED_IPS.remove(ip)
+                                    self.SIGNUP_RATELIMITED_IPS.remove(ip)
 
                         if not allowed:
                             await self.wsSendEncrypted(ws, {"type": "signupFailed", "reason": f"You have been ratelimited. Please try again in {int(config.ACC_CREATION_COOLDOWN_SEC / 60)} minutes."})
@@ -3037,7 +3073,7 @@ class WS():
 
                             await self.wsBroadcastEncrypted(targetWS, {"type": "metaChatUpdate", "chat": chat0})
 
-                        self.RATELIMITED_IPS.append({"ip": ws.remote_address[0], "expire": time.time() + config.ACC_CREATION_COOLDOWN_SEC})
+                        self.SIGNUP_RATELIMITED_IPS.append({"ip": ws.remote_address[0], "expire": time.time() + config.ACC_CREATION_COOLDOWN_SEC})
 
                         await self.wsSendEncrypted(ws, {"type": "signupSuccess", "redirect": "/signupSuccess.html"})
                         continue

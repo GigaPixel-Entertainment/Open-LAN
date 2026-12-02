@@ -61,8 +61,16 @@ MAX_RETRY_ATTEMPTS = 10 # On error: retry x amounts of times before giving up
 RETRY_ATTEMPTS_CLEAR_AFTER_SEC = 120 # When the retry counter resets
 AUTOSAVE_INTERVAL_SEC = 30*60 # 30 Minutes
 ACC_CREATION_COOLDOWN_SEC = 30*60 # 30 Minutes
-NUM_ENCRYPT_ROUNDS = 15 # LEGACY FOR BCRYPT!!! Use argon2 config below!
+MAX_FAILED_LOGINS_UNTIL_RATELIMIT = 3 # 3 "free" attempts
+LOGIN_RATELIMIT_INITIAL = 60 # 1 Minute
+LOGIN_RATELIMIT_MULTI = 2 # 2x per failed attempt
+LOGIN_RATELIMIT_MAX = 45*60 # 45 minutes max
+LOGIN_RATELIMIT_CLEAR_AFTER = 60*60 # 1 hour without fails = cleared
+LOGIN_RATELIMIT_CLEAR_AFTER_SUCCESS = True # Clears after successful login
 LOG_LEVEL = logging.INFO if DEV else logging.WARNING
+
+# [LEGACY] bcrypt
+NUM_ENCRYPT_ROUNDS = 15
 
 # argon2 config
 PWD_TIME_COST = 14

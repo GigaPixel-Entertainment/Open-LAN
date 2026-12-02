@@ -93,6 +93,18 @@
         </script>
 
         <script>
+            function formatSeconds(sec) {
+                const hours = Math.floor(sec / 3600)
+                const mins = Math.floor((sec % 3600) / 60)
+                const secs = Math.floor(sec % 60)
+
+                const pad = (n) => String(n).padStart(2, "0")
+
+                return hours > 0 ? hours + ":" + pad(mins) + ":" + pad(secs) : mins + ":" + pad(secs)
+            }
+        </script>
+
+        <script>
             // Login
             const loginForm = document.getElementById("loginForm")
             const submitBtn = document.getElementById("submitBtn")
@@ -255,7 +267,12 @@
                                         } else if (respBody["type"] == "loginFailed") {
                                             submitBtn.value = "login"
                                             submitBtn.disabled = false
-                                            setError("Login Failed", "Incorrect username or password. Please try again.")
+
+                                            if ("retryAfter" in respBody) {
+                                                setError("Ratelimited", "Please try again in " + formatSeconds(respBody["retryAfter"]))
+                                            } else {
+                                                setError("Login Failed", "Incorrect username or password. Please try again.")
+                                            }
                                         }
                                     })
                                 } else {
