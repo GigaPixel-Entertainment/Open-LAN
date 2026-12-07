@@ -1964,6 +1964,16 @@ div #bdayVis {
     white-space: pre;
 }
 
+.slistCategoryName:hover {
+    color: var(--text);
+}
+
+.slistAddChannelToCategory {
+    height: 100%;
+    aspect-ratio: 1;
+    cursor: pointer;
+}
+
 .slistChannelName {
     width: calc(100% - 60px);
     margin: 0;
@@ -1990,6 +2000,22 @@ div #bdayVis {
     white-space: nowrap;
 }
 
+.sListGcChatDiv {
+    width: 100%;
+    height: 60px;
+    margin: 0;
+    padding-top: .5em;
+    padding-bottom: .5em;
+    padding-left: 4px;
+    display: flex;
+    flex-direction: row;
+    cursor: pointer;
+}
+
+.sListGcChatDiv:hover {
+    background-color: rgba(255, 255, 255, .25);
+}
+
 .sListChatDiv {
     width: 100%;
     height: 40px;
@@ -1999,6 +2025,17 @@ div #bdayVis {
     cursor: pointer;
 }
 
+.sListChatDiv:hover {
+    background-color: rgba(255, 255, 255, .25);
+}
+
+.chatDivVcInfo {
+    width: 100%;
+    margin: 0;
+    margin-left: 3.25em;
+    cursor: default;
+}
+
 .chatDivVcMembers {
     width: 100%;
     display: flex;
@@ -2006,13 +2043,20 @@ div #bdayVis {
 }
 
 .chatDivVcMember {
-    width: calc(100% - 2em);
-    margin-left: 2em;
+    width: fit-content;
+    margin-left: 3em;
     height: 2em;
 
     display: flex;
     flex-direction: row;
     align-items: center;
+
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.chatDivVcMember:hover {
+    background-color: rgba(255, 255, 255, .25);
 }
 
 .chatDivVcMemberPfp {
@@ -2025,6 +2069,7 @@ div #bdayVis {
 .chatDivVcMemberDn {
     min-width: 0;
     margin: 0;
+    margin-right: .25em;
     text-box-trim: trim-both;
 }
 
@@ -2710,6 +2755,8 @@ div #bdayVis {
     flex-direction: column;
 
     visibility: hidden;
+
+    z-index: 90;
 }
 
 .usrProfilePopupPfp {

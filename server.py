@@ -364,9 +364,10 @@ def handleRequest(sk: socket.socket):
             if len(pair.split("=")) > 1:
                 uri[pair.split("=")[0]] = pair.split("=")[1]
 
+    if page == "/":
+        page = "/index.html"
+
     if method == "GET":
-        if page == "/":
-            page = "/index.html"
 
         pagePath = config.WEB_DIR / page.removeprefix("/")
 
@@ -409,9 +410,6 @@ def handleRequest(sk: socket.socket):
         else:
             sk.sendall(httphelper.formatErrorPage(404))
     elif method == "HEAD":
-        if page == "/":
-            page = "/index.html"
-
         pagePath = config.WEB_DIR / page.removeprefix("/")
 
         if page == "/api/appPing":

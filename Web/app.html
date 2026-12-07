@@ -2463,9 +2463,7 @@ How's your day?
 
                     if (currUID == serverCache["Owner"]) {
                         const addChannelToCategory = document.createElement("img")
-                        addChannelToCategory.style.height = "100%"
-                        addChannelToCategory.style.aspectRatio = "1"
-                        addChannelToCategory.style.cursor = "pointer"
+                        addChannelToCategory.classList = "slistAddChannelToCategory"
                         addChannelToCategory.src = "Media/add.png"
 
                         addChannelToCategory.addEventListener("click", (e) => {
@@ -2622,12 +2620,24 @@ How's your day?
                                 vcMembers.style.background = "var(--acc2)"
                             }
 
+                            const vcInfo = document.createElement("p")
+                            vcInfo.dataset.cid = chatID
+                            vcInfo.classList = "font white chatDivVcInfo"
+
+                            vcInfo.textContent = chat["vcMembers"].length + " " + (chat["vcMembers"].length == 1 ? "member" :  "members") + " - " + formatSeconds(Date.now() / 1000 - chat["vcStartTime"])
+                            vcMembers.appendChild(vcInfo)
+
                             for (let mIdx = 0; mIdx < chat["vcMembers"].length; mIdx++) {
                                 const member = chat["vcMembers"][mIdx];
                                 const memberInfo = await reqUsrInfo(member)
 
                                 const memberDiv = document.createElement("div")
                                 memberDiv.classList = "chatDivVcMember"
+
+                                memberDiv.addEventListener("click", (e) => {
+                                    showUsrProfilePopup(e.clientX, e.clientY, getUsrInfo(member))
+                                    e.stopPropagation()
+                                })
 
                                 const memberPfp = document.createElement("img")
                                 memberPfp.classList = "chatDivVcMemberPfp"
@@ -2642,6 +2652,8 @@ How's your day?
                                 vcMembers.appendChild(memberDiv)
                             }
 
+                            vcMembers.appendChild(document.createElement("br"))
+
                             serverChannels.push(vcMembers)
                         }
 
@@ -2651,7 +2663,6 @@ How's your day?
                             serverChannels.push(dropLocation)
                         }
                     }
-
                 }
 
                 const categoryDropLocation = newCategoryDroplocation(serverCache["Categories"].length)
@@ -2695,15 +2706,7 @@ How's your day?
                 }
 
                 const chatDiv = document.createElement("div")
-                chatDiv.style.width = "100%"
-                chatDiv.style.height = "60px"
-                chatDiv.style.margin = "0"
-                chatDiv.style.paddingTop = ".5em"
-                chatDiv.style.paddingBottom = ".5em"
-                chatDiv.style.paddingLeft = "4px"
-                chatDiv.style.display = "flex"
-                chatDiv.style.flexDirection = "row"
-                chatDiv.style.cursor = "pointer"
+                chatDiv.classList = "sListGcChatDiv"
                 chatDiv.setAttribute("time", chat["lastMsg"]["time"])
 
                 if (currChat == chatID) {
@@ -6219,11 +6222,12 @@ How's your day?
 
                                             if (currServer == respBody["SID"] && currServer != -1 && Object.hasOwn(chatMetaCache, respBody["CID"])) {
                                                 chatMetaCache[respBody["CID"]]["vcMembers"] = respBody["vcMembers"]
+                                                chatMetaCache[respBody["CID"]]["vcStartTime"] = respBody["vcStartTime"]
                                                 setChatList()
                                             }
 
                                             if (Object.hasOwn(ServerMetaCache, respBody["SID"])) {
-                                                ServerMetaCache[respBody["SID"]]["vcMembers"] = respBody["vcMembers"]
+                                                ServerMetaCache[respBody["SID"]]["vcMembers"] = respBody["sVcMembers"]
                                                 setServerList()
                                             }
                                         }
@@ -8237,5 +8241,20 @@ How's your day?
         })
 
         setDeviceList()
+    </script>
+    <script>
+        setInterval(() => {
+            ws.send(JSON.stringify({"type": "authPing"}))
+        }, 5000);
+
+        setInterval(() => {
+            const allVcTimers = friendsListContent.getElementsByClassName("chatDivVcInfo")
+
+            for (let i = 0; i < allVcTimers.length; i++) {
+                const timer = allVcTimers[i];
+                const chatMeta = getChatMeta(timer.dataset.cid)
+                timer.textContent = chatMeta["vcMembers"].length + " " + (chatMeta["vcMembers"].length == 1 ? "member" :  "members") + " - " + formatSeconds(Date.now() / 1000 - chatMeta["vcStartTime"])
+            }
+        }, 1000)
     </script>
 </html>

@@ -155,7 +155,7 @@ def encodeFile(fileContents: bytes, encoding: str | None, fileType: str) -> byte
             return cached
 
     minifiedFileContents: bytes = fileContents
-    if fileType == "text/html" or fileType == "text/css": # Dont do js cuz it breaks integrity checks (fix btw)
+    if fileType in ("text/html", "text/css"): # Dont do js cuz it breaks integrity checks (fix btw)
         minifiedFileContents = minify_html.minify(fileContents.decode("utf-8"), allow_noncompliant_unquoted_attribute_values=True, allow_optimal_entities=True, allow_removing_spaces_between_attributes=True, minify_css=True, minify_js=True, minify_doctype=True, remove_bangs=True, remove_processing_instructions=True).encode("utf-8")
 
     encoded = None

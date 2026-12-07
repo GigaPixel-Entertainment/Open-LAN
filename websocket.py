@@ -42,6 +42,7 @@ class WS():
         self.fernet: Fernet = fernet
 
         self.activeVCs = {}
+        self.vcMeta = {}
 
         self.resizePfpBytes: Callable = resizePfpBytes
 
@@ -65,6 +66,7 @@ class WS():
 
         self.webRequests = {
             "reqServerInfo": self.reqServerInfo,
+            "authPing": self.authPing,
             "reqUser": self.reqUser,
             "reqChatMetas": self.reqChatMetas,
             "reqChat": self.reqChat,
@@ -329,9 +331,12 @@ class WS():
 
         return (valid, targetServer)
 
+    def getChatsInServer(self, server) -> list[int]:
+        return [chat for cate in server["Categories"] for chat in cate["Chats"]]
+
     def getServerSString(self, server):
         sstring = ""
-        serverChats = [chat for cate in server["Categories"] for chat in cate["Chats"]]
+        serverChats = self.getChatsInServer(server)
         serverChats.sort()
 
         # TODO: Add filtering logic for like roles or stuff
@@ -511,7 +516,9 @@ class WS():
             "maxBioLength": config.MAX_BIO_LENGTH,
             "vcEnabled": config.VC_ENABLED
             }, trackerId)
-        return
+
+    async def authPing(self, ws, decryptedBody, authToken, trackerId):
+        await self.wsSendEncrypted(ws, {"type": "authPing"}, trackerId)
 
     async def reqUser(self, ws, decryptedBody, authToken, trackerId):
         userinfo = self.getUserInfoFromToken(authToken)
@@ -554,8 +561,10 @@ class WS():
                     break
 
             vcMembers = []
-            if chat["Type"] == "vc" and cid in self.activeVCs:
+            vcStartTime = -1
+            if chat["Type"] == "vc" and cid in self.activeVCs and cid in self.vcMeta:
                 vcMembers = [getattr(ws2, "UID", None) for ws2 in self.activeVCs[cid]]
+                vcStartTime = self.vcMeta[cid]["sTime"]
 
             metaList.append({
                 "CID": chat["CID"],
@@ -565,6 +574,7 @@ class WS():
                 "recipients": chat["Recipients"],
                 "numMsgs": len(chat["messages"]),
                 "vcMembers": vcMembers,
+                "vcStartTime": vcStartTime,
                 "Server": chat["Server"] if "Server" in chat else -1,
                 "lastMsg": {
                     "time": lastMsg["time"] if lastMsg else chat["Time"],
@@ -1789,10 +1799,7 @@ class WS():
             if not server:
                 continue
 
-            chats = []
-            for cate in server["Categories"]:
-                for chat in cate["Chats"]:
-                    chats.append(chat)
+            chats = self.getChatsInServer(server)
 
             vcMembers = []
             for chat in chats:
@@ -2782,6 +2789,23 @@ class WS():
         if chat is None:
             return
 
+        startTime = -1
+        if cid in self.vcMeta:
+            startTime = self.vcMeta[cid]["sTime"]
+
+        serverVcMembers = []
+
+        if "Server" in chat:
+            server = self.getServerFromSID(chat["Server"])
+
+            if server:
+                serverChats = self.getChatsInServer(server)
+
+                for chatId in serverChats:
+                    if chatId in self.activeVCs:
+                        for ws2 in self.activeVCs[chatId]:
+                            serverVcMembers.append(getattr(ws2, "UID", -1))
+
         members = []
 
         for ws2 in self.activeVCs[cid]:
@@ -2797,7 +2821,7 @@ class WS():
             if self.tokenInChat(getattr(ws2, "authToken", None), cid):
                 clients.append(ws2)
 
-        await self.wsBroadcastEncrypted(clients, {"type": "vcUpdate", "CID": cid, "SID": chat["Server"] if "Server" in chat else -1, "vcMembers": members})
+        await self.wsBroadcastEncrypted(clients, {"type": "vcUpdate", "CID": cid, "SID": chat["Server"] if "Server" in chat else -1, "vcMembers": members, "sVcMembers": serverVcMembers, "vcStartTime": startTime})
 
     async def joinVC(self, ws, decryptedBody, authToken, trackerId) -> None:
         if not self.checkFields(decryptedBody, ["CID"]):
@@ -2818,6 +2842,9 @@ class WS():
             self.activeVCs[cid].append(ws)
         else:
             self.activeVCs[cid] = [ws]
+            self.vcMeta[cid] = {
+                "sTime": time.time()
+            }
 
         setattr(ws, "currVC", cid)
         await self.wsSendEncrypted(ws, {"type": "joinVCSuccess"}, trackerId)
