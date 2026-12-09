@@ -10,8 +10,8 @@ import os
 from dotenv import load_dotenv
 
 DEV = True
-VER = "0.1.2"
-STAGE = "beta"
+VER = "1.0.0"
+STAGE = "release"
 
 CWD = pathlib.Path(__file__).resolve().parent
 WEB_DIR = CWD / "Web"

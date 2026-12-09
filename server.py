@@ -145,7 +145,11 @@ def loadUsers():
                 if "Pref" not in userData:
                     userData["Pref"] = {}
 
+                if "Blocked" not in userData:
+                    userData["Blocked"] = []
+
                 userData["Chats"] = list(set(userData["Chats"]))
+                userData["Blocked"] = list(set(userData["Blocked"]))
 
                 users.append(userData)
                 f.close()

@@ -124,7 +124,13 @@ How's your day?
                             <div style="background-color: var(--userDND);"></div>
                             <div style="background-color: var(--userInactive);"></div>
                         </div>
-                        <input type="range" min="0" max="3" step="1" id="statusSelectorInput">
+                        <datalist id="statusDataList">
+                            <option value="0"></option>
+                            <option value="1"></option>
+                            <option value="2"></option>
+                            <option value="3"></option>
+                        </datalist>
+                        <input type="range" min="0" max="3" step="1" id="statusSelectorInput" list="statusDataList">
                     </div>
                 </div>
                 <div id="accInfo">
@@ -422,6 +428,7 @@ How's your day?
                     <div id="usrProfileScreenUsrActions">
                         <button id="usrProfileScreenUsrActionMsg" class="font">message</button>
                         <button id="usrProfileScreenUsrActionFri" class="font">add friend</button>
+                        <button id="usrProfileScreenUsrActionBlock" class="font">block</button>
                     </div>
                     <textarea id="usrProfileScreenUsrBio" class="font white" placeholder="[no bio]" readonly></textarea>
                 </div>
@@ -547,6 +554,10 @@ How's your day?
                 <p class="font white vcDropdownItemText">Input Device</p>
                 <div class="vcDropdownList" id="vcControlCameraDeviceList"></div>
             </div>
+        </div>
+
+        <div id="nonModalPopup">
+            <p id="nonModalPopupText" class="font white"></p>
         </div>
 
         <div id="flashbang"></div>
@@ -791,6 +802,7 @@ How's your day?
         const usrProfileScreenUsrActions = document.getElementById("usrProfileScreenUsrActions")
         const usrProfileScreenUsrActionMsg = document.getElementById("usrProfileScreenUsrActionMsg")
         const usrProfileScreenUsrActionFri = document.getElementById("usrProfileScreenUsrActionFri")
+        const usrProfileScreenUsrActionBlock = document.getElementById("usrProfileScreenUsrActionBlock")
         const usrProfileScreenUsrBio = document.getElementById("usrProfileScreenUsrBio")
 
         const replying = document.getElementById("replying")
@@ -882,6 +894,9 @@ How's your day?
         const audioBoostDropdownNorm = document.getElementById("audioBoostDropdownNorm")
         const audioBoostDropdownBoost = document.getElementById("audioBoostDropdownBoost")
         const audioBoostDropdownOhNo = document.getElementById("audioBoostDropdownOhNo")
+
+        const nonModalPopup = document.getElementById("nonModalPopup")
+        const nonModalPopupText = document.getElementById("nonModalPopupText")
 
         const mdit = markdownit({
             linkify: true,
@@ -1051,6 +1066,21 @@ How's your day?
 
             return keys1.every(key => b.hasOwnProperty(key) && a[key] === b[key]);
         }
+    </script>
+    <script>
+        var nonModalLastShown = 0
+
+        function showNonModal(text) {
+            nonModalLastShown = Date.now()
+            nonModalPopupText.textContent = text
+            nonModalPopup.style.visibility = "visible"
+        }
+
+        setInterval(() => {
+            if (Date.now() - nonModalLastShown > 5000) {
+                nonModalPopup.style.visibility = ""
+            }
+        }, 100);
     </script>
     <script>
         var currUrl = ""
@@ -1446,6 +1476,7 @@ How's your day?
         var usrProfileScreenFriendCID = -1
         var usrProfileScreenUID = -1
         var usrProfileFriAction = "none"
+        var usrProfileBlockAction = "none"
 
         function hideUsrProfile() {
             usrProfileScreen.style.visibility = "hidden"
@@ -1454,6 +1485,7 @@ How's your day?
             usrProfileScreenVisible = false
             usrProfileScreenUsrInfo = null
             usrProfileFriAction = "none"
+            usrProfileBlockAction = "none"
         }
 
         function showUsrProfile(usrInfo) {
@@ -1465,12 +1497,16 @@ How's your day?
             usrProfileScreenUsrBio.textContent = usrInfo["bio"]
 
             if (usrInfo["birthday"] != null || usrInfo["UID"] == currUID) {
-                birthday = usrInfo["birthday"] * 1000
+                let birthday = usrInfo["birthday"] * 1000
                 if (usrInfo["UID"] == currUID) {
                     birthday = currBirthdayI.valueAsNumber
                 }
 
-                usrProfileScreenUsrPro.textContent += " 🞄 " + new Date(birthday).toLocaleDateString("en-US", {"timeZone": "UTC", "month": "2-digit", "day": "2-digit", "year": "numeric"})
+                const bDate = new Date(birthday)
+
+                if (!isNaN(bDate.getTime())) {
+                    usrProfileScreenUsrPro.textContent += " 🞄 " + bDate.toLocaleDateString("en-US", {"timeZone": "UTC", "month": "2-digit", "day": "2-digit", "year": "numeric"})
+                }
             }
 
             if (usrInfo["UID"] == currUID) {
@@ -1511,12 +1547,18 @@ How's your day?
                 usrProfileScreenUsrActionMsg.style.position = ""
                 usrProfileScreenUsrActionMsg.style.visibility = "inherit"
 
+                usrProfileScreenUsrActionBlock.style.position = "absolute"
+                usrProfileScreenUsrActionBlock.style.visibility = "hidden"
+
                 usrProfileScreenUsrActionFri.style.background = "var(--rose)"
                 usrProfileScreenUsrActionFri.textContent = "remove friend"
                 usrProfileFriAction = "remove"
             } else {
                 usrProfileScreenUsrActionMsg.style.position = "absolute"
                 usrProfileScreenUsrActionMsg.style.visibility = "hidden"
+
+                usrProfileScreenUsrActionBlock.style.position = ""
+                usrProfileScreenUsrActionBlock.style.visibility = "inherit"
 
                 usrProfileScreenUsrActionFri.style.background = "var(--button)"
 
@@ -1527,6 +1569,18 @@ How's your day?
                 } else {
                     usrProfileScreenUsrActionFri.textContent = "add friend"
                     usrProfileFriAction = "add"
+                }
+
+                if (blocked.indexOf(usrInfo["UID"]) == -1) {
+                    usrProfileScreenUsrActionBlock.textContent = "block"
+                    usrProfileBlockAction = "block"
+                    usrProfileScreenUsrActionFri.style.position = ""
+                    usrProfileScreenUsrActionFri.style.visibility = "inherit"
+                } else {
+                    usrProfileScreenUsrActionBlock.textContent = "unblock"
+                    usrProfileBlockAction = "unblock"
+                    usrProfileScreenUsrActionFri.style.position = "absolute"
+                    usrProfileScreenUsrActionFri.style.visibility = "hidden"
                 }
             }
 
@@ -1545,12 +1599,16 @@ How's your day?
             usrProfilePopupBio.textContent = usrInfo["bio"].slice(0, bioPreviewLength)
 
             if (usrInfo["birthday"] != null || usrInfo["UID"] == currUID) {
-                birthday = usrInfo["birthday"] * 1000
+                let birthday = usrInfo["birthday"] * 1000
                 if (usrInfo["UID"] == currUID) {
                     birthday = currBirthdayI.valueAsNumber
                 }
 
-                usrProfilePopupPro.textContent += " 🞄 " + new Date(birthday).toLocaleDateString("en-US", {"timeZone": "UTC", "month": "2-digit", "day": "2-digit", "year": "numeric"})
+                const bDate = new Date(birthday)
+
+                if (!isNaN(bDate.getTime())) {
+                    usrProfilePopupPro.textContent += " 🞄 " + bDate.toLocaleDateString("en-US", {"timeZone": "UTC", "month": "2-digit", "day": "2-digit", "year": "numeric"})
+                }
             }
 
             if (usrInfo["bio"].length > bioPreviewLength) {
@@ -1592,12 +1650,20 @@ How's your day?
                     request(JSON.stringify({
                         "type": "acceptFriendReq",
                         "UID": usrProfileScreenUID
-                    }))
+                    })).then((r) => {
+                        if (r["type"] == "acceptFriendReqFailed" && r["reason"] == "blocked") {
+                            showNonModal("You have been blocked!")
+                        }
+                    })
                 } else {
                     request(JSON.stringify({
                         "type": "friendReq",
                         "UID": usrProfileScreenUID
-                    }))
+                    })).then((r) => {
+                        if (r["type"] == "friendReqFailed" && r["reason"] == "blocked") {
+                            showNonModal("You have been blocked!")
+                        }
+                    })
                 }
             }
 
@@ -1627,6 +1693,46 @@ How's your day?
 
             moveChat(usrProfileScreenFriendCID)
             hideUsrProfile()
+        })
+
+        usrProfileScreenUsrActionBlock.addEventListener("click", () => {
+            if (usrProfileBlockAction == "none") {
+                return
+            }
+
+            if (usrProfileBlockAction == "block") {
+                openConfirmPopup("Block User?", "Are you sure you want to block " + usrProfilePopupDn.textContent + "?").then((r) => {
+                    if (r) {
+                        for (let i = 0; i < friendReqs.length; i++) {
+                            const req = friendReqs[i];
+
+
+                            if (req.UID == usrProfileScreenUID) {
+                                request(JSON.stringify({
+                                    "type": req.type == "outgoing" ? "cancelFriendReq" : "declineFriendReq",
+                                    "UID": usrProfileScreenUID
+                                }))
+                            }
+                        }
+
+                        request(JSON.stringify({
+                            "type": "blockUsr",
+                            "targetUID": usrProfileScreenUID
+                        }))
+                    }
+                })
+            }
+
+            if (usrProfileBlockAction == "unblock") {
+                openConfirmPopup("Unblock User?", "Are you sure you want to unblock " + usrProfilePopupDn.textContent + "?").then((r) => {
+                    if (r) {
+                        request(JSON.stringify({
+                            "type": "unblockUsr",
+                            "targetUID": usrProfileScreenUID
+                        }))
+                    }
+                })
+            }
         })
 
         usrProfileScreen.addEventListener("click", hideUsrProfile)
@@ -3015,6 +3121,7 @@ How's your day?
         }
 
         var readMsgs = {}
+        var blocked = []
         function popUserInfo(resp) {
             let usr = resp["user"]
             currUID = usr["UID"]
@@ -3023,6 +3130,7 @@ How's your day?
             servers = usr["Servers"]
             friends = usr["Friends"]
             friendReqs = usr["FriendRequests"]
+            blocked = usr["Blocked"]
 
             readMsgs = usr["ReadMsgs"]
 
@@ -4857,8 +4965,12 @@ How's your day?
                 userListContent.appendChild(pro)
 
                 if (usrInfo["birthday"] != null || usrInfo["UID"] == currUID) {
-                    birthday = usrInfo["birthday"] * 1000
-                    pro.textContent += " 🞄 " + new Date(birthday).toLocaleDateString("en-US", {"timeZone": "UTC", "month": "2-digit", "day": "2-digit", "year": "numeric"})
+                    let birthday = usrInfo["birthday"] * 1000
+                    const bDate = new Date(birthday)
+
+                    if (!isNaN(bDate.getTime())) {
+                        pro.textContent += " 🞄 " + bDate.toLocaleDateString("en-US", {"timeZone": "UTC", "month": "2-digit", "day": "2-digit", "year": "numeric"})
+                    }
                 }
 
                 const bio = document.createElement("textarea")
@@ -6193,7 +6305,7 @@ How's your day?
                                             currPronounsI.maxLength = maxPronounLength
                                             bioArea.maxLength = maxBioLength
 
-                                            console.log("Ver. " + respBody["stage"] + " " + respBody["ver"])
+                                            console.log("Open-LAN v" + respBody["ver"] + "-" + respBody["stage"])
 
                                             if (devBuild) {
                                                 console.warn("DEV BUILD OF OPEN-LAN! EXPECT MANY BUGS!!!")
@@ -6477,6 +6589,11 @@ How's your day?
                                             chats = respBody["chats"]
                                             setFriendReqs()
                                             setChatList()
+                                        }
+
+                                        if (respBody["type"] == "updateBlocked") {
+                                            blocked = respBody["blocked"]
+                                            refreshProfile()
                                         }
 
                                         if (respBody["type"] == "updateServers") {
@@ -6929,11 +7046,19 @@ How's your day?
             toBeRepliedTo = replyingMsgId
             replyingMsgId = -1
 
-            msgPreviewId = genTrackerId()
+            const msgPreviewId = genTrackerId()
             messageQueue.push({"content": message, "replyTo": toBeRepliedTo, "time": Math.floor(Date.now() / 1000), "UID": currUID, "MSGID": lastMsgId + 1000 + messageQueue.length, "embed": [], "msgPreviewId": msgPreviewId})
             refreshCachedChat()
-            msgSendResults = await request(JSON.stringify({"type":"sendMsg","CID":currChat,"msg":message,"embed": encodedFiles, "replyTo": toBeRepliedTo}))
+            const msgSendResults = await request(JSON.stringify({"type":"sendMsg","CID":currChat,"msg":message,"embed": encodedFiles, "replyTo": toBeRepliedTo}))
             messageQueue = messageQueue.filter((v) => v["msgPreviewId"] != msgPreviewId)
+
+            if (msgSendResults["type"] == "chatUpdateFailed") {
+                if (msgSendResults["reason"] == "blocked") {
+                    showNonModal("You have been blocked!")
+                }
+
+                refreshCachedChat()
+            }
         }
 
         async function updateEmbeds() {
@@ -8245,7 +8370,7 @@ How's your day?
     <script>
         setInterval(() => {
             ws.send(JSON.stringify({"type": "authPing"}))
-        }, 5000);
+        }, 60000);
 
         setInterval(() => {
             const allVcTimers = friendsListContent.getElementsByClassName("chatDivVcInfo")

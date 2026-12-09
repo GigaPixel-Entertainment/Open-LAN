@@ -1230,6 +1230,7 @@ div .audioEmbedVolume {
     direction: rtl;
     height: calc(75% + 20px);
     margin-left: .5em;
+    transform: scaleX(-1);
 }
 
 #statusSelectorInput::-webkit-slider-thumb {
@@ -2915,6 +2916,10 @@ div #bdayVis {
     cursor: pointer;
 }
 
+#usrProfileScreenUsrActions > #usrProfileScreenUsrActionBlock {
+    background: var(--rose);
+}
+
 #usrProfileScreenUsrBio {
     width: 90%;
     min-height: 8lh;
@@ -2945,6 +2950,26 @@ div #bdayVis {
 
 #usrProfileScreenSoon > h1 {
     text-align: center;
+}
+
+#nonModalPopup {
+    position: absolute;
+    width: fit-content;
+    left: 50%;
+    top: 5%;
+    transform: translateX(-50%);
+
+    background: var(--acc2);
+    border: 2px solid var(--acc);
+
+    visibility: hidden;
+
+    z-index: 99;
+}
+
+#nonModalPopupText {
+    text-box-trim: trim-both;
+    margin: 0.25em;
 }
 
 .fullMsgPfpImg {

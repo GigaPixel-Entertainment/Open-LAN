@@ -87,6 +87,8 @@ class WS():
             "declineFriendReq": self.declineFriendReq,
             "acceptFriendReq": self.acceptFriendReq,
             "removeFriend": self.removeFriend,
+            "blockUsr": self.blockUsr,
+            "unblockUsr": self.unblockUsr,
             "createGC": self.createGC,
             "updateGcInfo": self.updateGcInfo,
             "addUsrToChat": self.addUsrToChat,
@@ -683,6 +685,36 @@ class WS():
             await self.wsSendEncrypted(ws, {"type": "chatUpdateFailed"}, trackerId)
             return
 
+        currUID = self.getUserIdFromAuthToken(authToken)
+
+        chat = self.getChatFromCID(decryptedBody["CID"])
+        if chat is None:
+            await self.wsSendEncrypted(ws, {"type": "chatUpdateFailed"}, trackerId)
+            return
+
+        if chat["Type"] == "vc":
+            await self.wsSendEncrypted(ws, {"type": "chatUpdateFailed"}, trackerId)
+            return
+
+        if chat["Type"] == "dm":
+            otherUID = -1
+            for rec in chat["Recipients"]:
+                if rec != currUID:
+                    otherUID = rec
+                    break
+
+            if otherUID != -1:
+                otherUsr = self.getUserInfoFromUserId(otherUID)
+
+                if otherUsr is None:
+                    await self.wsSendEncrypted(ws, {"type": "chatUpdateFailed"}, trackerId)
+                    return
+
+                if currUID in otherUsr["Blocked"]:
+                    await self.wsSendEncrypted(ws, {"type": "chatUpdateFailed", "reason": "blocked"}, trackerId)
+                    return
+
+
         embedFilePaths = []
         for embed in decryptedBody["embed"]:
             embedC = embed["contents"]
@@ -716,16 +748,6 @@ class WS():
 
             embedFilePaths.append(str((config.CDN_DIR / f"{uuid}.{fNameSafe}{fileType}").resolve().relative_to(config.WEB_DIR)))
 
-        chat = self.getChatFromCID(decryptedBody["CID"])
-
-        if chat is None:
-            await self.wsSendEncrypted(ws, {"type": "chatUpdateFailed"}, trackerId)
-            return
-
-        if chat["Type"] == "vc":
-            await self.wsSendEncrypted(ws, {"type": "chatUpdateFailed"}, trackerId)
-            return
-
         msgObj = {"time": int(time.time()), "content": decryptedBody["msg"], "embed": embedFilePaths, "replyTo": decryptedBody["replyTo"], "UID": self.getUserIdFromAuthToken(authToken), "MSGID": len(chat["messages"])}
         chat["messages"].append(msgObj)
 
@@ -749,7 +771,6 @@ class WS():
                 sstring = self.getServerSString(serverInfo)
 
         await self.wsBroadcastEncrypted(broadcastClients, {"type":"newMsg", "CID": chat["CID"], "message": msgObj, "SString": sstring})
-
 
     async def delMsg(self, ws, decryptedBody, authToken, trackerId):
         if not self.checkFields(decryptedBody, ["CID", "MSGID"]):
@@ -1035,6 +1056,9 @@ class WS():
             await self.wsSendEncrypted(ws, {"type": "friendReqFailed"}, trackerId)
             return
 
+        if targetUID in selfInfo["Blocked"] or selfUID in targetInfo["Blocked"]:
+            await self.wsSendEncrypted(ws, {"type": "friendReqFailed", "reason": "blocked"}, trackerId)
+            return
 
         targetFriendReqs = targetInfo["FriendRequests"]
         selfFriendReqs = selfInfo["FriendRequests"]
@@ -1181,6 +1205,10 @@ class WS():
             await self.wsSendEncrypted(ws, {"type": "acceptFriendReqFailed"}, trackerId)
             return
 
+        if targetUID in selfInfo["Blocked"] or selfUID in targetInfo["Blocked"]:
+            await self.wsSendEncrypted(ws, {"type": "acceptFriendReqFailed", "reason": "blocked"}, trackerId)
+            return
+
         targetFriendReqs: list = targetInfo["FriendRequests"]
         selfFriendReqs: list = selfInfo["FriendRequests"]
 
@@ -1215,7 +1243,7 @@ class WS():
             chatExists = False
             cid = len(self.chats)
 
-            self.chats.append({"CID": cid, "Type": "dm", "Name": f"{targetInfo["Displayname"]} & {selfInfo["Displayname"]}", "Recipients": [selfUID, targetUID], "Server": -1, "Icon": random.choice(self.DEFAULT_PFPS), "Time": int(time.time()), "messages": []})
+            self.chats.append({"CID": cid, "Type": "dm", "Name": f"{targetInfo["USRNAME"]} & {selfInfo["USRNAME"]}", "Recipients": [selfUID, targetUID], "Server": -1, "Icon": random.choice(self.DEFAULT_PFPS), "Time": int(time.time()), "messages": []})
 
         for usr in self.users:
             if usr["UID"] == targetUID:
@@ -1298,6 +1326,46 @@ class WS():
             if wsUID is not None and wsUID == targetUID:
                 await self.wsSendEncrypted(ws2, {"type": "updateFriends", "friendReqs": targetFriendReqs, "friends": targetInfo["Friends"], "chats": targetInfo["Chats"]})
                 break
+
+    async def blockUsr(self, ws, decryptedBody, authToken, trackerId):
+        if not self.checkFields(decryptedBody, ["targetUID"]):
+            await self.wsSendEncrypted(ws, {"type": "blockUsrFailed"}, trackerId)
+            return
+
+        selfInfo = self.getUserInfoFromToken(authToken)
+
+        if selfInfo is None:
+            await self.wsSendEncrypted(ws, {"type": "blockUsrFailed"}, trackerId)
+            return
+
+        for fri in selfInfo["Friends"]:
+            if fri["UID"] == decryptedBody["targetUID"]:
+                await self.wsSendEncrypted(ws, {"type": "blockUsrFailed"}, trackerId)
+                return
+
+        if decryptedBody["targetUID"] in selfInfo["Blocked"]:
+            await self.wsSendEncrypted(ws, {"type": "blockUsrFailed"}, trackerId)
+            return
+
+        selfInfo["Blocked"].append(decryptedBody["targetUID"])
+
+        await self.wsSendEncrypted(ws, {"type": "updateBlocked", "blocked": selfInfo["Blocked"]}, trackerId)
+
+    async def unblockUsr(self, ws, decryptedBody, authToken, trackerId):
+        if not self.checkFields(decryptedBody, ["targetUID"]):
+            await self.wsSendEncrypted(ws, {"type": "unblockUsrFailed"}, trackerId)
+            return
+
+        selfInfo = self.getUserInfoFromToken(authToken)
+
+        if selfInfo is None:
+            await self.wsSendEncrypted(ws, {"type": "blockUsrFailed"}, trackerId)
+            return
+
+        if decryptedBody["targetUID"] in selfInfo["Blocked"]:
+            selfInfo["Blocked"].remove(decryptedBody["targetUID"])
+
+        await self.wsSendEncrypted(ws, {"type": "updateBlocked", "blocked": selfInfo["Blocked"]}, trackerId)
 
     async def createGC(self, ws, decryptedBody, authToken, trackerId):
         if not self.checkFields(decryptedBody, ["include"]):
