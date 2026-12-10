@@ -15,6 +15,8 @@ How's your day?
         <link rel="stylesheet" href="CSS/github-dark-hljs.min.css">
         <link rel="icon" href="Media/LogoSquare.png" id="pageIcon">
         <title id="pageTitle">Open-LAN Loading...</title>
+
+        <audio src="Media/sfx/YouDidSomethingStupid.wav" id="SfxYouDidSomethingStupid"></audio>
     </head>
     <body>
         <div id="noDisplay"></div>
@@ -563,6 +565,7 @@ How's your day?
         <div id="flashbang"></div>
     </body>
     <footer>
+        <span id="openlanVer"></span>
         Open-LAN is open-source under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank">GNU General Public License</a> and available on <a href="https://github.com/GigaPixel-Entertainment/GPE-Open-LAN" target="_blank">Github</a>
     </footer>
     <script src="JS/stop.js" integrity="sha256-a+ZB2GHuRp9853Ln46hr2XVR2gsPQuhLVyRUYwP74bs= sha384-X41PwsRzv3SM4XanAxzbbor/zr+crPiPZuyg0QipffwTNs9jfvhDWlVWn7Jxfe6C sha512-eqHiOJE49hL0TarKD7T3n3cFtozIav3JYzSpsivCk4BqrLkz/bZwDGQeS4z6Fw19b0r9vhUP/Ck6RyOV+kvnww=="></script>
@@ -587,6 +590,8 @@ How's your day?
         var vcFocusedUID = -1
 
         var preferences = {}
+
+        const SfxYouDidSomethingStupid = document.getElementById("SfxYouDidSomethingStupid")
 
         const noDisplay = document.getElementById("noDisplay")
 
@@ -1074,6 +1079,9 @@ How's your day?
             nonModalLastShown = Date.now()
             nonModalPopupText.textContent = text
             nonModalPopup.style.visibility = "visible"
+
+            SfxYouDidSomethingStupid.currentTime = 0
+            SfxYouDidSomethingStupid.play()
         }
 
         setInterval(() => {
@@ -1943,8 +1951,13 @@ How's your day?
         function toggleFriendReqScreen() {
             if (friendReqScreenOpen) {
                 friendReqScreen.style.transform = "translateX(calc(100% + 8px))"
+
+                setTimeout(() => {
+                    friendReqScreen.style.visibility = ""
+                }, 500)
             } else {
                 friendReqScreen.style.transform = "translateX(0%)"
+                friendReqScreen.style.visibility = "visible"
             }
 
             friendReqScreenOpen = !friendReqScreenOpen
@@ -5438,7 +5451,7 @@ How's your day?
                     for (let j = 0; j < allMentions.length; j++) {
                         const mention = allMentions[j];
 
-                        if (mention.dataset["targetUid"] == lastUsrUpdated) {
+                        if (mention.dataset["targetUid"] == lastUsrUpdated && lastUsrUpdated != -1) {
                             cacheItem = false
                             break
                         }
@@ -5448,7 +5461,6 @@ How's your day?
 
                     msgCache[msg["MSGID"].toString()] = msgObj
                 }
-
                 lastUsrUpdated = -1
 
                 setChat(chatCache)
@@ -6304,6 +6316,8 @@ How's your day?
                                             textEntry.maxLength = maxMsgSize
                                             currPronounsI.maxLength = maxPronounLength
                                             bioArea.maxLength = maxBioLength
+
+                                            document.getElementById("openlanVer").textContent = "v" + respBody["ver"] + "-" + respBody["stage"] + (devBuild ? " (DEV)" : "") + "; "
 
                                             console.log("Open-LAN v" + respBody["ver"] + "-" + respBody["stage"])
 
