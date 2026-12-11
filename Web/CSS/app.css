@@ -1002,6 +1002,57 @@ div .audioEmbedVolume {
     color: black;
 }
 
+#inVcOverlay {
+    position: absolute;
+    bottom: 1em;
+    right: 0;
+    width: 12.5%;
+    height: 12.5%;
+    transform: translateX(calc(100% + 8px));
+    transition: transform 500ms ease-in-out;
+
+    visibility: hidden;
+
+    z-index: 10;
+}
+
+#toggleInVc {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    transform: translateX(-90%);
+    width: 40%;
+    font-size: 2em;
+    border: none;
+    border-radius: 0;
+    background: var(--acc6);
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    outline: none;
+}
+
+#inVcContent {
+    width: calc(100% - 1em);
+    height: 100%;
+    background-color: var(--acc6);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+#inVcContent > button {
+    border: none;
+    background-color: var(--button);
+    padding: .5em;
+    cursor: pointer;
+}
+
+#inVcContent > button:hover {
+    background-color: var(--button-press);
+}
+
 #friendsListWrapper {
     position: absolute;
     top: 0;

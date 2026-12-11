@@ -11,7 +11,6 @@ from dotenv import load_dotenv
 
 DEV = True
 VER = "1.0.0"
-STAGE = "release"
 
 CWD = pathlib.Path(__file__).resolve().parent
 WEB_DIR = CWD / "Web"
@@ -57,8 +56,8 @@ WS_PORT = 33334 # WS port
 WSS_PORT = 33335 # WSS port
 DASHBOARD_PORT = 22222 # Dashboard port
 SOCKET_BACKLOG_NUM = 5 # Http request queue size
-MAX_RETRY_ATTEMPTS = 10 # On error: retry x amounts of times before giving up
-RETRY_ATTEMPTS_CLEAR_AFTER_SEC = 120 # When the retry counter resets
+MAX_RETRY_ATTEMPTS = 60 # On error: retry x amounts of times before giving up
+RETRY_ATTEMPTS_CLEAR_AFTER_SEC = 60 # When the retry counter resets
 AUTOSAVE_INTERVAL_SEC = 30*60 # 30 Minutes
 ACC_CREATION_COOLDOWN_SEC = 30*60 # 30 Minutes
 MAX_FAILED_LOGINS_UNTIL_RATELIMIT = 3 # 3 "free" attempts

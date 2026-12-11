@@ -106,6 +106,15 @@ How's your day?
                 <div id="friendsListContent" class="scroll"></div>
             </div>
         </div>
+
+        <div id="inVcOverlay">
+            <button id="toggleInVc" class="font white" onclick="toggleInVcOverlay()">!</button>
+            <div id="inVcContent">
+                <p class="font white">You're in a vc!</p>
+                <button class="font" onclick="backToVc()">Back</button>
+            </div>
+        </div>
+
         <div id="myProfileScreen">
             <div id="myProfileHeader">
                 <p class="font white" id="ChatName" style="cursor: auto;">my profile settings</p>
@@ -271,9 +280,6 @@ How's your day?
                 <h1 class="font white">please wait...</h1>
             </div>
             <div id="changePwdScreen">
-                <!-- For some reason, chrome autofill is filling out the SEARCH BOX FOR FRIEND REQ SCREEN when filling the password -->
-                <!-- No I don't know why -->
-                <!-- Please send help -->
                 <h1 class="font white" id="changePwdScreenHeading">change password</h1>
                 <input type="password" id="changePwdScreenOrigPwd" placeholder="current password..." class="font white" autocomplete="new-password">
                 <button id="changePwdScreenOrigPwdSubmit" class="font">submit</button>
@@ -587,6 +593,7 @@ How's your day?
         var devBuild = false
 
         var currVC = -1
+        var currVCSid = -1
         var vcFocusedUID = -1
 
         var preferences = {}
@@ -611,6 +618,9 @@ How's your day?
         const confirmationPopupCancel = document.getElementById("confirmationPopupCancel")
 
         const loadingOverlay = document.getElementById("loadingOverlay")
+
+        const inVcOverlay = document.getElementById("inVcOverlay")
+        const toggleInVc = document.getElementById("toggleInVc")
 
         const friendsListWrapper = document.getElementById("friendsListWrapper")
         const toggleFriendsList = document.getElementById("toggleFriendsList")
@@ -1445,6 +1455,22 @@ How's your day?
             }
 
             myProfileScreenShown = !myProfileScreenShown
+        }
+
+        var inVcOverlayShown = false
+        function toggleInVcOverlay() {
+            if (inVcOverlayShown) {
+                inVcOverlay.style.transform = "translateX(calc(100% + 8px))"
+            } else {
+                inVcOverlay.style.transform = "translateX(0%)"
+            }
+
+            inVcOverlayShown = !inVcOverlayShown
+        }
+
+        async function backToVc() {
+            await moveServer(currVCSid)
+            await moveChat(currVC)
         }
 
         function replaceChildren(parent, childList) {
@@ -6317,9 +6343,9 @@ How's your day?
                                             currPronounsI.maxLength = maxPronounLength
                                             bioArea.maxLength = maxBioLength
 
-                                            document.getElementById("openlanVer").textContent = "v" + respBody["ver"] + "-" + respBody["stage"] + (devBuild ? " (DEV)" : "") + "; "
+                                            document.getElementById("openlanVer").textContent = "v" + respBody["ver"] + (devBuild ? " (DEV)" : "") + "; "
 
-                                            console.log("Open-LAN v" + respBody["ver"] + "-" + respBody["stage"])
+                                            console.log("Open-LAN v" + respBody["ver"])
 
                                             if (devBuild) {
                                                 console.warn("DEV BUILD OF OPEN-LAN! EXPECT MANY BUGS!!!")
@@ -8059,6 +8085,7 @@ How's your day?
             mediaRecorder = null
             await request(JSON.stringify({"type": "joinVC", "CID": CID}))
             currVC = CID
+            currVCSid = getChatMeta(CID).Server
 
             if (pingInterval != null) {
                 clearInterval(pingInterval)
@@ -8074,15 +8101,19 @@ How's your day?
                 vcStateCache = currVcState["state"]
             }
 
+            inVcOverlay.style.visibility = "visible"
+
             await attemptMicrophone()
         }
 
         async function leaveVC() {
             await request(JSON.stringify({"type": "leaveVC"}))
             currVC = -1
+            currVCSid = -1
             vcCam = false
             audioSinks = {}
             vcAudioGain = null
+            inVcOverlay.style.visibility = ""
 
             if (pingInterval != null) {
                 clearInterval(pingInterval)

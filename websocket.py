@@ -507,7 +507,6 @@ class WS():
         await self.wsSendEncrypted(ws, {
             "type":"reqServerInfoSuccess",
             "dev": config.DEV,
-            "stage": config.STAGE,
             "ver": config.VER,
             "maxPfpSize": config.MAX_PFP_SIZE,
             "maxIconSize": config.MAX_ICON_SIZE,

@@ -50,7 +50,7 @@ logging.basicConfig(
 )
 
 logging.info("Hello world!")
-logging.info(f"Open-LAN Desktop Client Build {BUILD}")
+logging.info("Open-LAN Desktop Client Build %i", BUILD)
 
 if CONFIG.exists():
     logging.info("Loading config...")
@@ -61,7 +61,7 @@ if CONFIG.exists():
     if "addr" in config:
         serverAddr = config["addr"]
 
-    if "trustSelfSigned":
+    if "trustSelfSigned" in config:
         trustSelfSignedOverride = True
 
 def setupErr(errMsg: str) -> None:
@@ -93,9 +93,9 @@ def checkServer(address: str):
         trustSelfSignedOverride = True
         try:
             result = requests.head("https://" + urlParsed.path + "/api/appPing", verify=False, timeout=5)
-        except Exception as e:
+        except Exception:
             return False
-    except Exception as e:
+    except Exception:
         return False
 
     if result.status_code != 200:
@@ -120,14 +120,12 @@ def setup() -> None:
 
     if address is None:
         sys.exit(0)
-        return
 
     if checkServer(address):
         logging.info("Server verified!")
         serverAddr = address
     else:
         setupErr("Connection failed")
-        return
 
 if serverAddr == "":
     setup()

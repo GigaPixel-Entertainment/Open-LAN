@@ -1,12 +1,13 @@
-from tui_editor import TuiEditor
-editor = TuiEditor()
-
 import config
-import msgpack
 import copy
 import time
 import json
+
 from cryptography.fernet import Fernet
+from tui_editor import TuiEditor
+import msgpack
+
+editor = TuiEditor()
 
 def readSaveKey():
     saveKey = None

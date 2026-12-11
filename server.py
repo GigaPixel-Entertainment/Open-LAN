@@ -567,7 +567,7 @@ if __name__ == "__main__":
         ]
     )
 
-    logging.info("[MAIN] Open-LAN v%s-%s %sinitalizing!", config.VER, config.STAGE, "(DEV) " if config.DEV else "")
+    logging.info("[MAIN] Open-LAN v%s %sinitalizing!", config.VER, "(DEV) " if config.DEV else "")
 
     users = []
     chats = []
