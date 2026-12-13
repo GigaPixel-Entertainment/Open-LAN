@@ -9,7 +9,7 @@ import os
 
 from dotenv import load_dotenv
 
-DEV = True
+DEV = False
 VER = "1.0.0"
 
 CWD = pathlib.Path(__file__).resolve().parent

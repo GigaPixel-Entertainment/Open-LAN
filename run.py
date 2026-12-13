@@ -273,7 +273,7 @@ if __name__ == "__main__":
     config.RUN_LOG_DIR.mkdir(exist_ok=True)
 
     logging.basicConfig(
-        level=config.LOG_LEVEL,
+        level=logging.INFO,
         format="%(asctime)s [%(filename)s] [%(levelname)s]: %(message)s",
         handlers=[
             logging.StreamHandler(),
