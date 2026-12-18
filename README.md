@@ -7,7 +7,7 @@ Open-LAN is an open-source, LAN messaging system by GigaPixel Entertainment.
 We published the code here on GitHub so everyone can set up LAN messaging systems, at their organization or home.
 # Setup Instructions
 ____________________
-Instructions available **[here](https://docs.google.com/presentation/d/1_w-_CVvN0bBxDVL18yz9KAQpsrE4qComO1TxIg-ZQu8/edit?usp=sharing)**
+Instructions available **[here](https://github.com/user-attachments/files/36539260/The.Official.Guide.to.OPEN-LAN.pdf)**
 # Usage
 _______
 1. Open-LAN is somewhat similar to Discord both in features and UI, being that the server is self-hosted by your organization.
