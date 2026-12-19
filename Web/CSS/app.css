@@ -390,6 +390,7 @@ footer > a {
     cursor: pointer;
     border-left: 2px solid transparent;
     overflow: hidden;
+    flex-shrink: 0;
 }
 
 .userDiv:hover {

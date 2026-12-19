@@ -2279,7 +2279,7 @@ How's your day?
                 const req = friendReqs[i];
                 const uid = req["UID"]
 
-                const uInfo = await reqUsrInfo(uid)
+                const uInfo = getUsrInfo(uid)
                 const reqDiv = document.createElement("div")
                 reqDiv.classList = "friendReqDiv"
 
@@ -2397,6 +2397,7 @@ How's your day?
             currChat = newCID
             changedChat = true
             currPage = 0
+            lastMsgId = -1
 
             if (readMsgs[newCID.toString()] && chatMetaCache[newCID.toString()]) {
                 const numMsgs = chatMetaCache[newCID.toString()]["numMsgs"]
@@ -2461,7 +2462,7 @@ How's your day?
         }
 
         var settingChatList = false
-        var lastMsgId = 0
+        var lastMsgId = -1
         var serverCache = null
         var channelDragLocations = []
         var categoryDragLocations = []
@@ -2477,12 +2478,14 @@ How's your day?
 
             if (currServer != -1) {
                 const serverChannels = []
+                let updateSS = false
 
                 if (!serverCache) {
                     serverCache = (await request(JSON.stringify({
                         "type": "reqServer",
                         "SID": currServer
                     })))["server"]
+                    updateSS = true
                 }
 
                 if (!serverCache) {
@@ -2498,6 +2501,10 @@ How's your day?
                 }
 
                 await reqMultiChatMeta(serverChats)
+
+                if (updateSS) {
+                    updateSStr()
+                }
 
                 for (let cIdx = 0; cIdx < serverCache["Categories"].length; cIdx++) {
                     const category = serverCache["Categories"][cIdx]
@@ -2632,7 +2639,7 @@ How's your day?
 
                     for (let idx = 0; idx < category["Chats"].length; idx++) {
                         const chatID = category["Chats"][idx]
-                        let chat = await reqChatMeta(chatID)
+                        let chat = getChatMeta(chatID)
 
                         if (chat == null) {
                             console.log("Failed to fetch chat " + chatID + ", pretending it doesn't exist")
@@ -2843,7 +2850,7 @@ How's your day?
             await reqMultiChatMeta(chats)
             for (let chatInd = 0; chatInd < chats.length; chatInd++) {
                 const chatID = chats[chatInd]
-                let chat = await reqChatMeta(chatID)
+                let chat = getChatMeta(chatID)
 
                 if (chat == null) {
                     console.log("Failed to fetch chat " + chatID + ", pretending it doesn't exist")
@@ -2993,10 +3000,14 @@ How's your day?
             await reqMultiChatMeta(chats)
             for (let i = 0; i < chats.length; i++) {
                 const CID = chats[i]
-                const chat = await reqChatMeta(CID);
+                const chat = getChatMeta(CID);
 
                 if ("numMsgs" in chat) {
                     const numMsgs = chat["numMsgs"]
+
+                    if (numMsgs == 0) {
+                        continue
+                    }
 
                     if (numMsgs - 1 != readMsgs[CID.toString()]) {
                         readIndicator.style.visibility = "visible"
@@ -3378,31 +3389,7 @@ How's your day?
             return null
         }
 
-        function onScroll(atBottom) {
-            if (!atBottom) {
-                return
-            }
-
-            if (currPage != 0) {
-                return
-            }
-
-            if (currChat == -1) {
-                return
-            }
-
-            if (readMsgs[currChat.toString()] == lastMsgId) {
-                return
-            }
-
-            readMsgs[currChat.toString()] = lastMsgId
-
-            request(JSON.stringify({
-                "type": "setRead",
-                "CID": currChat,
-                "MSGID": lastMsgId
-            }))
-
+        function updateSStr() {
             if (currServer != -1) {
                 const serverChats = []
 
@@ -3429,6 +3416,34 @@ How's your day?
                     "MSGID": serverReadString
                 }))
             }
+        }
+
+        function onScroll(atBottom) {
+            if (!atBottom) {
+                return
+            }
+
+            if (currPage != 0) {
+                return
+            }
+
+            if (currChat == -1) {
+                return
+            }
+
+            if (readMsgs[currChat.toString()] == lastMsgId) {
+                return
+            }
+
+            readMsgs[currChat.toString()] = lastMsgId
+
+            request(JSON.stringify({
+                "type": "setRead",
+                "CID": currChat,
+                "MSGID": lastMsgId
+            }))
+
+            updateSStr()
         }
 
         chatDiv.addEventListener("scroll", () => {
@@ -4812,7 +4827,7 @@ How's your day?
             const userList2 = []
             for (let i = 0; i < users.length; i++) {
                 const uid = users[i];
-                const usrInfo = await reqUsrInfo(uid)
+                const usrInfo = getUsrInfo(uid)
 
                 if (!usrInfo || Object.keys(usrInfo).length == 0) {
                     continue
@@ -4970,6 +4985,9 @@ How's your day?
                 userListCounter.style.visibility = "visible"
                 userListCounter.textContent = "Members-" + currRecipients.length
 
+                const padding = document.createElement("br")
+                userList2.push(padding)
+
                 replaceChildren(userListContent, userList2)
             } else if (currChatType == "dm") {
                 const other = currRecipients.filter(item => item != currUID)[0]
@@ -5035,6 +5053,9 @@ How's your day?
                 userListCounter.style.position = ""
                 userListCounter.style.visibility = "visible"
                 userListCounter.textContent = "Members-" + serverCache["Users"].length
+
+                const padding = document.createElement("br")
+                userList2.push(padding)
 
                 replaceChildren(userListContent, userList2)
             } else if (currChatType == "vc") {
@@ -5375,7 +5396,7 @@ How's your day?
             await reqMultiUsrInfo(vcMembers)
 
             if (vcFocusedUID != -1 && vcMembers.includes(vcFocusedUID)) {
-                const memberInfo = await reqUsrInfo(vcFocusedUID)
+                const memberInfo = getUsrInfo(vcFocusedUID)
                 const bigMemberBox = createMemberBox(memberInfo)
                 bigMemberBox.classList = "vcBigMemberBox vcMemberBox" + vcFocusedUID
                 bigMemberBox.style.cursor = ""
@@ -5400,7 +5421,7 @@ How's your day?
 
                 for (let i = 0; i < vcMembers.length; i++) {
                     const memberUID = vcMembers[i];
-                    const memberInfo = await reqUsrInfo(memberUID)
+                    const memberInfo = getUsrInfo(memberUID)
                     const memberBox = createMemberBox(memberInfo)
 
                     if (memberUID == vcFocusedUID) {
@@ -5437,7 +5458,7 @@ How's your day?
                     }
 
                     const memberUID = vcMembers[i * numPerRow + j]
-                    const memberInfo = await reqUsrInfo(memberUID)
+                    const memberInfo = getUsrInfo(memberUID)
                     const memberBox = createMemberBox(memberInfo)
 
                     memberRow.appendChild(memberBox)
@@ -5465,6 +5486,11 @@ How's your day?
 
                 for (let i = 0; i < chatCache["messages"].length; i++) {
                     const msg = chatCache["messages"][i];
+
+                    if (msg.SYSMSG) {
+                        continue
+                    }
+
                     const msgObj = document.querySelector('[data-msgid="MSGID' + msg["MSGID"] + '"]')
 
                     if (!msgObj) { continue }
@@ -5527,7 +5553,7 @@ How's your day?
             await reqMultiUsrInfo(requiredUids)
             for (let i = 0; i < friends.length; i++) {
                 const f = friends[i];
-                const usrInfo = await reqUsrInfo(f["UID"])
+                const usrInfo = getUsrInfo(f["UID"])
 
                 if (usrInfo["displayname"].toLowerCase().includes(searchQuery.toLowerCase()) || GCFriendsIncluded.includes(usrInfo["UID"])) {
                     searchRes.push(usrInfo)
@@ -5754,7 +5780,7 @@ How's your day?
             await reqMultiUsrInfo(requiredUids)
             for (let i = 0; i < friends.length; i++) {
                 const f = friends[i];
-                const usrInfo = await reqUsrInfo(f["UID"])
+                const usrInfo = getUsrInfo(f["UID"])
 
                 if (usrInfo["displayname"].toLowerCase().includes(searchQuery.toLowerCase()) || usersToAdd.includes(usrInfo["UID"])) {
                     searchRes.push(usrInfo)
@@ -6681,11 +6707,11 @@ How's your day?
                                         }
 
                                         if (respBody["type"] == "setReadSuccess") {
-                                            readMsgs = respBody["readMsgs"]
-
                                             if (!compareLists(readMsgs, respBody["readMsgs"])) {
                                                 delete chatMetaCache[currChat.toString()]
                                             }
+
+                                            readMsgs = respBody["readMsgs"]
 
                                             setChatList()
                                             setServerList()
@@ -7462,7 +7488,7 @@ How's your day?
             await reqMultiChatMeta(serverChats)
             for (let i = 0; i < serverChats.length; i++) {
                 const cht = serverChats[i];
-                const chat = await reqChatMeta(cht)
+                const chat = getChatMeta(cht)
 
                 const optionE = document.createElement("option")
                 optionE.textContent = chat["name"]
@@ -7590,7 +7616,7 @@ How's your day?
 
             for (let i = 0; i < includedBanList.length; i++) {
                 const banned = includedBanList[i];
-                const usrInfo = await reqUsrInfo(banned)
+                const usrInfo = getUsrInfo(banned)
 
                 if (Object.keys(usrInfo).length == 0) {
                     continue
@@ -8289,7 +8315,10 @@ How's your day?
                 sink["time"] += buffer.duration
             } else if (resp["action"] == "stateUpdate") {
                 vcStateCache[resp["uid"].toString()] = resp
-                showVC(vcMemberCache)
+
+                if (currChat == currVC) {
+                    showVC(vcMemberCache)
+                }
             } else if (resp["action"] == "videoBlob") {
                 const uid = resp["uid"]
                 const arrayBuffer = Uint8Array.from(atob(resp["blob"]), c => c.charCodeAt(0)).buffer

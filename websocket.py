@@ -394,8 +394,7 @@ class WS():
             if self.ONLINE_USR_STATUSES.get(usrID, None) == statusOverride:
                 return
 
-            self.ONLINE_USR_STATUSES[usrID] = statusOverride
-
+        self.ONLINE_USR_STATUSES[usrID] = statusOverride
         impactedUIDs = set()
 
         for chat in userInfo["Chats"]:
@@ -1250,14 +1249,14 @@ class WS():
                 usr["Friends"].append({"UID": selfUID, "CID": cid, "timestamp": int(time.time())})
                 if not chatExists:
                     usr["Chats"].append(cid)
-                    usr["ReadMsgs"][str(cid)] = 0
+                    usr["ReadMsgs"][str(cid)] = -1
 
             if usr["UID"] == selfUID:
                 usr["FriendRequests"].remove({"UID": targetUID, "type": "incoming"})
                 usr["Friends"].append({"UID": targetUID, "CID": cid, "timestamp": int(time.time())})
                 if not chatExists:
                     usr["Chats"].append(cid)
-                    usr["ReadMsgs"][str(cid)] = 0
+                    usr["ReadMsgs"][str(cid)] = -1
 
         await self.wsSendEncrypted(ws, {"type": "updateFriends", "friendReqs": selfFriendReqs, "friends": selfInfo["Friends"], "chats": selfInfo["Chats"]}, trackerId)
 
@@ -1409,7 +1408,7 @@ class WS():
 
             chatName += uInfo["Displayname"] + ", "
             uInfo["Chats"].append(cid)
-            uInfo["ReadMsgs"][str(cid)] = 0
+            uInfo["ReadMsgs"][str(cid)] = -1
 
         if not success:
             await self.wsSendEncrypted(ws, {"type": "createGCFailed"}, trackerId)
@@ -3146,7 +3145,7 @@ class WS():
                             f.close()
 
                         uid = len(self.users)
-                        self.users.append({"UID": uid, "USRNAME": username, "PWD": self.PWD_HASHER.hash(password), "Displayname": username, "Birthday": None, "BirthdayV": "PRIVATE", "AccCreated": time.time(), "Pronouns": "", "Bio": "", "PFP": self.DEFAULT_PFPS[secrets.randbelow(len(self.DEFAULT_PFPS))], "Friends": [], "Chats": [0], "FriendRequests": [], "ReadMsgs": {"0": 0}, "Servers": [], "Pref": {}})
+                        self.users.append({"UID": uid, "USRNAME": username, "PWD": self.PWD_HASHER.hash(password), "Displayname": username, "Birthday": None, "BirthdayV": "PRIVATE", "AccCreated": time.time(), "Pronouns": "", "Bio": "", "PFP": self.DEFAULT_PFPS[secrets.randbelow(len(self.DEFAULT_PFPS))], "Friends": [], "Chats": [0], "FriendRequests": [], "ReadMsgs": {"0": -1}, "Servers": [], "Pref": {}})
 
                         chat0 = self.getChatFromCID(0)
 

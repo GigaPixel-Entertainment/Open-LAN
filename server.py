@@ -137,7 +137,7 @@ def loadUsers():
                 if "ReadMsgs" not in userData:
                     userData["ReadMsgs"] = {}
                     for cht in userData["Chats"]:
-                        userData["ReadMsgs"][str(cht)] = 0
+                        userData["ReadMsgs"][str(cht)] = -1
 
                 if "Servers" not in userData:
                     userData["Servers"] = []
