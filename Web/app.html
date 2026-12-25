@@ -16,7 +16,11 @@ How's your day?
         <link rel="icon" href="Media/LogoSquare.png" id="pageIcon">
         <title id="pageTitle">Open-LAN Loading...</title>
 
-        <audio src="Media/sfx/YouDidSomethingStupid.wav" id="SfxYouDidSomethingStupid"></audio>
+        <audio src="Media/sfx/JoinedVoiceChat.ogg" id="SfxJoinVC"></audio>
+        <audio src="Media/sfx/LeftVoiceChat.ogg" id="SfxLeaveVC"></audio>
+        <audio src="Media/sfx/YouDidSomethingStupid.ogg" id="SfxYouDidSomethingStupid"></audio>
+        <audio src="Media/sfx/ThemeActivated.ogg" id="SfxThemeOn"></audio>
+        <audio src="Media/sfx/ThemeDeactivated.ogg" id="SfxThemeOff"></audio>
     </head>
     <body>
         <div id="noDisplay"></div>
@@ -598,7 +602,11 @@ How's your day?
 
         var preferences = {}
 
+        const SfxJoinVC = document.getElementById("SfxJoinVC")
+        const SfxLeaveVC = document.getElementById("SfxLeaveVC")
         const SfxYouDidSomethingStupid = document.getElementById("SfxYouDidSomethingStupid")
+        const SfxThemeOn = document.getElementById("SfxThemeOn")
+        const SfxThemeOff = document.getElementById("SfxThemeOff")
 
         const noDisplay = document.getElementById("noDisplay")
 
@@ -7247,6 +7255,22 @@ How's your day?
             }
         })
 
+        document.addEventListener("keydown", (key) => {
+            const isInputting = document.activeElement.nodeName == "TEXTAREA" || (document.activeElement.nodeName === 'INPUT' && ['text', 'search', 'tel', 'url', 'email', 'password'].includes(document.activeElement.type))
+
+            if (isInputting) {
+                return
+            }
+
+            if (key.key == "/" && !myProfileScreenShown && !friendReqScreenOpen) {
+                key.preventDefault()
+                textEntry.focus()
+            }
+        })
+    </script>
+    <script>
+        // Themes
+
         const angyWord = "hell"
         let angyWordProgress = 0
         const grassWord = "grass"
@@ -7268,17 +7292,15 @@ How's your day?
                 return
             }
 
-            if (key.key == "/" && !myProfileScreenShown && !friendReqScreenOpen) {
-                key.preventDefault()
-                textEntry.focus()
-            }
-
             if (key.key == angyWord.charAt(angyWordProgress)) {
                 angyWordProgress += 1
 
                 if (angyWordProgress == angyWord.length) {
                     document.documentElement.dataset.theme = "red"
                     angyWordProgress = 0
+
+                    SfxThemeOn.currentTime = 0
+                    SfxThemeOn.play()
                 }
             } else {
                 angyWordProgress = key.key == angyWord.charAt(0)
@@ -7290,6 +7312,9 @@ How's your day?
                 if (grassWordProgress == grassWord.length) {
                     document.documentElement.dataset.theme = "grass"
                     grassWordProgress = 0
+
+                    SfxThemeOn.currentTime = 0
+                    SfxThemeOn.play()
                 }
             } else {
                 grassWordProgress = key.key == grassWord.charAt(0)
@@ -7301,6 +7326,9 @@ How's your day?
                 if (yellowWordProgress == yellowWord.length) {
                     document.documentElement.dataset.theme = "yellow"
                     yellowWordProgress = 0
+
+                    SfxThemeOn.currentTime = 0
+                    SfxThemeOn.play()
                 }
             } else {
                 yellowWordProgress = key.key == yellowWord.charAt(0)
@@ -7312,6 +7340,9 @@ How's your day?
                 if (archWordProgress == archWord.length) {
                     document.documentElement.dataset.theme = "arch"
                     archWordProgress = 0
+
+                    SfxThemeOn.currentTime = 0
+                    SfxThemeOn.play()
                 }
             } else {
                 archWordProgress = key.key == archWord.charAt(0)
@@ -7323,6 +7354,9 @@ How's your day?
                 if (fixWordProgress == fixWord.length) {
                     document.documentElement.dataset.theme = ""
                     fixWordProgress = 0
+
+                    SfxThemeOff.currentTime = 0
+                    SfxThemeOff.play()
                 }
             } else {
                 fixWordProgress = key.key == fixWord.charAt(0)
@@ -8128,6 +8162,8 @@ How's your day?
             }
 
             inVcOverlay.style.visibility = "visible"
+            SfxJoinVC.currentTime = 0
+            SfxJoinVC.play()
 
             await attemptMicrophone()
         }
@@ -8156,6 +8192,9 @@ How's your day?
             if (chatCache && chatCache["Type"] == "vc") {
                 await moveChat(-1)
             }
+
+            SfxLeaveVC.currentTime = 0
+            SfxLeaveVC.play()
         }
 
         vcControlMute.addEventListener("click", () => {
